@@ -1,0 +1,3417 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="OIIA">
+<link rel="icon" type="image/png" sizes="512x512" data-asset-href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" data-asset-href="apple-touch-icon.png">
+<title>Gato OIIA Cabuloso</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f4f4f2;overscroll-behavior:none}
+  body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+  #bg{z-index:1}#gl{z-index:2}#fg{z-index:3}
+  #tint{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<p class="sr-only">Gatinha de pé nas quatro patas, de frente olhando para a câmera, direto no chão de uma galeria com quadros, sobre um pentagrama chamuscado incompleto marcado a fogo no piso, em silêncio. Clicar oito vezes: mia subindo, tela apaga por um tempo longo e ela volta jumpscare parada na mesma posição, olhando para você, sem girar enquanto não faz o primeiro ah. Junto com a primeira voz ela gira bem rapidinho, para de pé imóvel no silêncio, gira de novo mais devagar junto com a segunda voz, para de pé com vinheta escura, e só no drop começa a putaria: daí roda sozinha sem parar, muito rápido, mais rápido quanto mais agitada a música. Aos 56 segundos, o Infinity Zoom sem fogo e sem quadros nas laterais: só as skins dela sendo jogadas pra tela muito mais rápido, um lançamento a cada quarto de batida, exatamente na batida, em sequência — esqueleto wireframe, branca, verde, olho de diabo, roxo neon, vermelha, galáxia, azul, dourada e natural, alternando sem repetir a mesma seguida — nascem pequenininhas onde ela está, crescem até tomar a tela e somem, várias ao mesmo tempo formando o túnel. No drop alto, a tela vira um estrobo branco e preto frenético com a gatinha rodando no meio piscando ao contrário: tela branca, gatinha preta; tela preta, gatinha branca. Negativo colorido da cena inteira alterna com flash de cor cheia vermelho, azul, amarelo e roxo. Os olhos vermelhos da gatinha do quadro acompanham ela girando, presos ao rosto. No drop o pentagrama acende a partir da marca chamuscada e fica rodando inteiro no chão, azul e roxo, wireframe ciclando cores, luz roxa na proporção do gato, forma galáxia, enxame de silhuetas pretas dela. No fim da música, sem loop, o gato some, ficam só os quadrinhos e aparece obrigado embaixo de onde ela estava. Dois cliques zeram tudo.</p>
+<canvas id="bg" aria-label="Um gatinho de pé nas quatro patas numa galeria branca, paradinho sem música. Clicar nela oito vezes faz ela miar e subir apertando e desapertando até a tela apagar e o OIIA começar; dois toques durante a performance zeram tudo."></canvas>
+<canvas id="gl"></canvas>
+<canvas id="fg"></canvas>
+<div id="tint"></div>
+<script>window.ASSET_MAP={};</script><script src="assets1.js"></script><script src="assets2.js"></script><script src="assets3.js"></script>
+<script>(function(){var M=window.ASSET_MAP;document.querySelectorAll('[data-asset-href]').forEach(function(e){e.href=M[e.getAttribute('data-asset-href')]});})();</script>
+<script src="assets/three.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   GATO OIIA CABULOSO — prévia
+   Modelo 3D: "Oiiaioooooiai Cat" de Zhuier (Sketchfab),
+   licença CC-BY-4.0 — https://sketchfab.com/3d-models/oiiaioooooiai-cat-30d27bf7fb224849b76e208a6eccdb36
+   (crédito obrigatório ao publicar; assets/gato-oiia.glb é o modelo
+   dele com a textura reduzida p/ 2048px por performance.)
+   O modelo JÁ NASCE de pé nas quatro patas, com rabo (morph 0);
+   o morph 1 é o loaf/deitado do meme. As duas poses são do
+   próprio modelo: glitch de pose = corte seco morph 0 ⇄ 1.
+   Música: a faixa EXATA que o Rodrigo mandou (MP3 dele,
+   recomprimido p/ AAC 192k em assets/oiia.m4a, mesma duração e
+   tempos), tocando do instante do clique, com todos os
+   efeitos amarrados na posição real do áudio.
+   Fluxo (correção do Rodrigo): UM gato paradinho girando bem
+   devagarinho em silêncio; UM clique e ele começa o OIIA igual
+   ao videozinho do museu, protagonista sozinho na maior parte
+   da música. Monte de gatos SÓ em poucos picos breves.
+   RODADA 6: comportamento dos dois vídeos analisados quadro a
+   quadro (Twisted Gallery + loja de plantas) — corte seco de
+   pose, 1 volta por frase do canto, strobe de cores com
+   aberração RGB no pancadão, wireframe neon, gato de luz
+   emissivo, bolinha de luz roxa (gato some) explodindo em
+   enxame de silhuetas pretas e voltando gato de luz, dois
+   gatos de luz e explosão no fim da faixa. Pentagrama só no
+   pancadão, ordem do Rodrigo.
+   RODADA 7 (correção do Rodrigo): "de pé" é gato de pé nas
+   QUATRO patas, não bípede/vertical. Ele começa de pé quietinho
+   encarando; sílaba/glitch corta pro deitado (morph 1) girando
+   e o silêncio volta pro de pé (morph 0, patas no chão, rabo
+   atrás). START É DAR CORDA: quieto ele roda de pé bem devagar
+   sem música; arrastar acumula corda (limiar 5 rad, ~0,8 volta, ou giro bem rápido,
+   com resistência e tremor perto do limiar) e dispara a música
+   do começo; arrasto fraco volta ao giro lento. Clique simples
+   só glitcha a pose sem música; dois cliques zeram tudo (puf).
+   RODADA 8: pentagrama de chão rachado — REJEITADO pelo Rodrigo
+   ("ficou um PNG com umas luzinha"), junto com o start de dar
+   corda girando (ele não conseguiu girar direito).
+   RODADA 9 (ordens do Rodrigo): SEM giro/corda. START = clicar
+   nela 8 vezes: cada clique ela MIA (miado sintetizado subindo
+   de tom e intensidade) e faz apertando/desapertando SUBINDO um
+   pouco; no 8º clique a tela APAGA TODA (preto total, silêncio)
+   e ela volta do nada começando o OIIA fazendo o circulozinho,
+   na sequência do vídeo do museu, música do começo. Paradinhas
+   alinhadas à faixa (a da fala perto dos 2:06 do vídeo é
+   132,60–134,00s na faixa dele: ela gira e PARA junto). Glitch
+   de cor cheia na tela: tudo vermelho, tudo azul, tudo amarelo.
+   Pentagrama de volta ao DESENHADO, mas LED no chão onde ela
+   está: acende no drop embaixo dela, neon com runas ao redor.
+   Enxame = silhuetas pretas DELA MESMA enchendo a tela. Gato de
+   luz = luz pura no formato do gato, SEM textura, batendo nos
+   cantos, embaixo e na frente. FORA: crack/vidro quebrado e
+   TODAS as letras da tela.
+   RODADA 13 (correções do Rodrigo): (1) giro SÓ no primeiro
+   "ah" (0,58s da faixa): antes disso ela fica PARADA na mesma
+   posição, de pé nas quatro patas olhando pra câmera, pose de
+   frente mais fiel ao meme original (STAND_ANGLE, corpo de
+   frente e rosto encarando — não mais de lado); o começo
+   devagar–parada–mais devagar–parada fica, mas o giro só entra
+   com o canto (vale também pro 2º canto: parada até 3,55s).
+   (2) EFEITO DIVINO aos 46,0s: gatos nascem pequenininhos onde
+   ela está, crescem vindo pra tela, ficam grandões e somem
+   passando pela câmera, um atrás do outro a cada 2 beats,
+   túnel/viagem de nave com warp radial, até ~54s.
+   (3) ESTROBO branco/preto tela cheia no trecho mais agitado
+   (drop alto, 108,4–113,2s) a 6 Hz (12 trocas/s; com
+   prefers-reduced-motion, 2 Hz e translúcido).
+   (4) PEDESTAL de museu de verdade: caixa de pedra com tampo
+   em perspectiva, molduras, base, plaquinha de latão, textura
+   e sombras — nada de disco cartunesco.
+   RODADA 14 (correções do Rodrigo): (1) COMEÇO SINCRONIZADO na
+   voz medida na faixa dele (RMS 2ms): 1ª voz 0,20–1,71s gira
+   BEM RAPIDINHO (~2 voltas/s) JUNTO com a voz, sem atraso;
+   silêncio 1,71–3,04 parada de pé; 2ª voz 3,04–5,05 gira MAIS
+   DEVAGAR (~1 volta/s); silêncio 5,05–5,99 parada com vinheta;
+   3ª é a pauleira (drop 5,99). Antes o giro entrava 0,38s/0,51s
+   atrasado (0,58/3,55) — era esse o atraso que ele notou. O
+   ângulo do começo é calculado direto do relógio da faixa.
+   (2) INFINITY ZOOM aos 42,0s (não 46): enxurrada sequencial
+   rápida — um gato novo a cada 0,115s, voo de 1,15s crescendo
+   exponencial até passar pela câmera, ~10 em tamanhos crescentes
+   ao mesmo tempo, túnel infinito até 50,0s.
+   (3) ESTROBO COM GATINHO: tela branca → silhueta PRETA dela
+   rodando no centro; tela preta → silhueta BRANCA. O fundo
+   estroba atrás do 3D e o material dela inverte junto.
+   RODADA 15 (ordens do Rodrigo): SEM pedestal — ela fica DIRETO
+   NO CHÃO, sobre um pentagrama CHAMUSCADO incompleto marcado a
+   fogo no piso (só algumas partes queimadas, marca antiga).
+   Cenário mais realista: tábuas de carvalho com veio/nó/juntas
+   desencontradas, parede de reboco com grão e molduras em
+   relevo, quadros de madeira com veio, filete dourado, passe-
+   partout chanfrado, vidro com reflexo e sombra de verdade.
+   No drop fica SÓ o pentagrama rodando no chão: acende a partir
+   da marca chamuscada e gira INTEIRO (estrela, runas e marcas).
+   Estrobo alongado pra dar tempo de ver: 106,4–114,0s (7,6s,
+   era 108,4–113,2s = 4,8s), gatinha invertida junto.
+   INFINITY ZOOM refeito: FORA o fogo dourado do meio (halo/anéis/
+   warp/aura) e FORA as imagens laterais (quadros somem, fundo
+   limpo escuro, pico de gatos suprimido na janela). Só SKINS
+   dela vindo pra tela, muito rápido e SEQUENCIAL (uma a cada
+   0,46s, voo de 0,52s: toma a tela, some e a próxima entra),
+   alternando sem repetir: esqueleto/wireframe, branca,
+   verde, olho de diabo, roxo neon, vermelha, galáxia, azul,
+   dourada, natural. Pequena onde ela está, cresce, toma a tela,
+   some e já vem a próxima.
+   DEMÔNIO refeito: nada de asa/olho 2D parado com ela girando.
+   Asas de morcego, chifres e olhos vermelhos são peças 3D presas
+   ao corpo (filhas do grupo que gira), batendo e girando JUNTO
+   com ela, sumindo atrás quando ela vira de costas.
+   RODADA 16 (correção do Rodrigo): Infinity Zoom começa aos
+   56,0s (não 42 — estava entrando antes), MUITO mais rápido e
+   com MUITO mais gatos jogados na tela, lançamentos EXATAMENTE
+   na batida: 56,0s é o beat 125 da grade (6,0 + 125×0,4), um
+   gato novo a cada quarto de beat (0,10s = 10/s, era 0,46s),
+   voo de exatamente 1 beat (0,40s, era 0,52s) — nasce na
+   subdivisão e toma a tela no beat seguinte, ~4 ao mesmo tempo
+   formando o túnel, até 64,0s. Skins alternando e fundo limpo
+   mantidos; o lightball que caía dentro da janela (63,0s) foi
+   pra logo depois dela (65,2s, também no beat).
+   RODADA 17 (bug do Rodrigo): dois toques pra reiniciar e ela
+   voltava BRANCA na abertura. Causa: reset() criava a gatinha
+   nova ANTES de limpar form/standing — reset durante o gato de
+   luz fazia attachGroup dar o material branco (lightMat) pra
+   nova, setVariant retornava sem trocar (a forma mandava) e só
+   depois form virava 'normal': branco preso pra sempre (idem
+   wireframe/pose deitada). Correção: reset limpa TODO o estado
+   (forma, estrobo, pose, demônio, relógios) antes de criar a
+   gatinha e força material natural + morph de pé nela.
+   ============================================================ */
+const MAX_CATS = 17;           // 1 protagonista + explosão breve de pico
+const BURST_CATS = 14;         // muitos gatos saindo DELE num pico (+ 1 bola de luz)
+const BURST_LIFE = 4.2;        // segundos até voltarem pro pentagrama (pico breve)
+/* SENTIDO HORÁRIO (correção do Rodrigo): visto da frente/de cima, o giro
+   é horário. No three.js (câmera em +Z), rotation.y DECRESCENTE gira
+   horário; por isso todo spin daqui é NEGATIVO e o ângulo só desce. */
+const CW = -1;
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const bgC = document.getElementById('bg'), glC = document.getElementById('gl'), fgC = document.getElementById('fg');
+const bg = bgC.getContext('2d'), fg = fgC.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+/* ---------- three.js: gatos 3D de verdade ---------- */
+let renderer = null, scene = null, camera = null, hemi = null, keyLight = null, pentaLight = null, rimLight = null;
+let modelReady = false, modelProto = null, modelH = 1, poseBoxes = null; // caixas das poses: stand=morph0 (4 patas), lie=morph1 (deitado)
+const hueUniforms = [], flashUniforms = [], catMaterials = [];
+const demonUniform = { value: 0 }; // Ethel possuída: tinge o material dela
+const HUES = [0, 0.11, 0.25, 0.42, 0.55, 0.72, 0.88];
+
+function makeCatMaterial(base, hue){
+  const m = base.clone(); m.side = THREE.DoubleSide; // caleidoscópio espelhado
+  const uHue = { value: hue }, uFlash = { value: 0 };
+  hueUniforms.push(uHue); flashUniforms.push(uFlash);
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uHue = uHue; sh.uniforms.uFlash = uFlash; sh.uniforms.uDemon = demonUniform;
+    sh.fragmentShader = 'uniform float uHue;\nuniform float uFlash;\nuniform float uDemon;\n' +
+      'vec3 hueShift(vec3 c, float h){ const vec3 k = vec3(0.57735); float ca = cos(h); return c*ca + cross(k,c)*sin(h) + k*dot(k,c)*(1.0-ca); }\n' +
+      sh.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb = hueShift(diffuseColor.rgb, uHue * 6.28318);\n' +
+        ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.85, 0.22, 0.28) + vec3(0.10, 0.0, 0.01), uDemon);\n' +
+        ' diffuseColor.rgb += uFlash;');
+  };
+  m.customProgramCacheKey = () => 'oiia-cat';
+  return m;
+}
+function initGL(){
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: glC, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) { return; }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.22;
+  scene = new THREE.Scene();
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4000);
+  camera.position.set(0, 0, 1500);
+  hemi = new THREE.HemisphereLight(0xffffff, 0x8a8578, 1.35); scene.add(hemi);
+  keyLight = new THREE.DirectionalLight(0xffffff, 1.9); keyLight.position.set(180, 420, 900); scene.add(keyLight);
+  const fill = new THREE.DirectionalLight(0xfff2e2, 0.85); fill.position.set(-140, 60, 950); scene.add(fill); // luz de rosto, frontal
+  rimLight = new THREE.DirectionalLight(0xbfd4ff, 0.7); rimLight.position.set(-520, 320, -420); scene.add(rimLight); // recorte frio atrás
+  // luz vermelha do pentagrama de LED, por baixo do gato, pulsa na batida
+  pentaLight = new THREE.PointLight(0x7a3cff, 0, 0, 0);
+  pentaLight.position.set(0, -100, 260); scene.add(pentaLight);
+  new THREE.GLTFLoader().load(window.ASSET_MAP['assets/gato-oiia.glb'], g => {
+    const model = g.scene;
+    let mesh = null;
+    model.traverse(o => { if (o.isMesh) mesh = o; });
+    if (!mesh) return;
+    // NÃO assa morph nenhum: as duas poses vivem no modelo.
+    // morph 0 = de pé nas quatro patas (pose natural dele, com rabo);
+    // morph 1 = deitado/loaf do meme. Mede a caixa de cada pose pra
+    // alinhar centro e base (patas no chão) no corte seco.
+    model.updateMatrixWorld(true);
+    const posAttr = mesh.geometry.attributes.position;
+    const delta = mesh.geometry.morphAttributes.position
+      ? mesh.geometry.morphAttributes.position[0] : null;
+    poseBoxes = {};
+    for (const [name, w] of [['stand', 0], ['lie', 1]]){
+      const box = new THREE.Box3(), v = new THREE.Vector3();
+      for (let i = 0; i < posAttr.count; i++){
+        v.set(posAttr.getX(i) + (delta ? w * delta.getX(i) : 0),
+              posAttr.getY(i) + (delta ? w * delta.getY(i) : 0),
+              posAttr.getZ(i) + (delta ? w * delta.getZ(i) : 0))
+          .applyMatrix4(mesh.matrixWorld);
+        box.expandByPoint(v);
+      }
+      poseBoxes[name] = { center: box.getCenter(new THREE.Vector3()),
+                          size: box.getSize(new THREE.Vector3()) };
+    }
+    modelH = poseBoxes.lie.size.y; // referência de escala: altura do deitado
+    modelProto = model;
+    // encaixe do rosto: textura nítida em ângulo (anisotropia máxima) e
+    // acabamento fosco de pelo, sem brilho plástico achatando a cara
+    if (mesh.material.map) mesh.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    mesh.material.roughness = 0.92; mesh.material.metalness = 0;
+    for (const h of HUES) catMaterials.push(makeCatMaterial(mesh.material, h));
+    // formas da rodada 6: gato de luz emissivo (textura apagada pelo
+    // brilho), wireframe neon e silhueta preta do enxame
+    // GATO DE LUZ (rodada 9): luz PURA no formato do gato — material
+    // básico sem textura e sem sombreamento, branco-amarelo estourado
+    lightMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8, toneMapped: false, side: THREE.DoubleSide });
+    wireMat = new THREE.MeshBasicMaterial({
+      wireframe: true, color: 0xff3355, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+    silhouetteMat = new THREE.MeshBasicMaterial({ color: 0x060606, side: THREE.DoubleSide });
+    purpleMat = new THREE.MeshBasicMaterial({ color: 0xb44dff, toneMapped: false, side: THREE.DoubleSide }); // luz roxa na proporção do gato
+    strobeBlackMat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false, side: THREE.DoubleSide });
+    strobeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, side: THREE.DoubleSide });
+    // SKINS do Infinity Zoom: cada gato que vem pra tela é uma pele
+    // diferente dela — esqueleto wireframe, branca, verde neon,
+    // diabo (preta de olho vermelho), roxo neon, vermelha, galáxia,
+    // azul, dourada e a natural. Alternando, nunca a mesma seguida.
+    const neon = hex => new THREE.MeshBasicMaterial({ color: hex, toneMapped: false, side: THREE.DoubleSide });
+    skinMats = {
+      wire: new THREE.MeshBasicMaterial({ wireframe: true, color: 0x8dff57, toneMapped: false, side: THREE.DoubleSide }),
+      branca: neon(0xffffff), verde: neon(0x1fe85c), diabo: silhouetteMat,
+      roxo: purpleMat, vermelha: neon(0xff2233), azul: neon(0x2288ff),
+      dourada: neon(0xffc233), natural: null, galaxia: null // galáxia/natural entram abaixo
+    };
+    { // galáxia NO CORPO: textura gerada de nebulosa + estrelas sobre a superfície
+      const gc = document.createElement('canvas'); gc.width = gc.height = 512;
+      const g2 = gc.getContext('2d');
+      g2.fillStyle = '#160733'; g2.fillRect(0,0,512,512);
+      for (let i=0;i<46;i++){ const x=Math.random()*512,y=Math.random()*512,r=40+Math.random()*150;
+        const gr=g2.createRadialGradient(x,y,0,x,y,r);
+        const cols=['rgba(150,70,255,','rgba(60,120,255,','rgba(255,80,200,','rgba(80,230,255,'];
+        gr.addColorStop(0,cols[i%4]+'0.42)'); gr.addColorStop(1,cols[i%4]+'0)');
+        g2.fillStyle=gr; g2.beginPath(); g2.arc(x,y,r,0,7); g2.fill(); }
+      for (let i=0;i<900;i++){ g2.fillStyle='rgba(255,255,255,'+(0.35+Math.random()*0.65)+')';
+        g2.beginPath(); g2.arc(Math.random()*512,Math.random()*512,Math.random()*1.9+0.4,0,7); g2.fill(); }
+      const gtex = new THREE.CanvasTexture(gc);
+      gtex.colorSpace = THREE.SRGBColorSpace; gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping;
+      galaxyMat = new THREE.MeshBasicMaterial({ map: gtex, toneMapped: false, side: THREE.DoubleSide });
+      if (skinMats){ skinMats.galaxia = galaxyMat; skinMats.natural = catMaterials[0]; }
+    }
+    modelReady = true;
+    for (const c of cats) attachGroup(c);
+  }, undefined, () => { /* sem modelo: fica o sprite */ });
+}
+function attachGroup(c){
+  if (!modelReady || c.group) return;
+  const outer = new THREE.Group(), spin = new THREE.Group();
+  const clone = modelProto.clone(true);
+  spin.rotation.order = 'YXZ'; // yaw por fora; pitch só pro tumble dos gatos de pico
+  clone.traverse(o => {
+    if (o.isMesh){
+      o.material = c.silhouette ? silhouetteMat :
+        c.lightForm ? lightMat :
+        (c.main && madness && form === 'luz') ? lightMat :
+        (c.main && madness && form === 'wire') ? wireMat :
+        catMaterials[c.variant % catMaterials.length];
+      if (o.morphTargetInfluences) o.morphTargetInfluences[0] = (c.main && poseStanding()) ? 0 : 1; // de pé=0, deitado=1
+      c.mesh = o;
+    }
+  });
+  spin.add(clone);
+  /* OLHOS + DEMÔNIO 3D (rodada 15): peças presas ao corpo, filhas do
+     grupo que gira — acompanham ela em qualquer ângulo, somem atrás
+     quando ela vira de costas. Nada de asa/olho 2D parado na tela.
+     O grupo local encara pra onde ela encara (FRONT_ANGLE). */
+  const body = new THREE.Group();
+  // no espaço do grupo que gira, ela encara pra +Z: as peças vão
+  // nas medidas reais do corpo deitado (largura/altura/comprimento)
+  const bw = poseBoxes ? poseBoxes.lie.size.x : modelH * 0.6;
+  const bl = poseBoxes ? poseBoxes.lie.size.z : modelH * 1.8;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, toneMapped: false });
+  const eyeGeo = new THREE.SphereGeometry(modelH * 0.038, 12, 10);
+  const eyes = new THREE.Group();
+  for (const sgn of [-1, 1]){
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(sgn * bw * 0.11, modelH * 0.34, bl * 0.465);
+    eyes.add(eye);
+  }
+  eyes.visible = false;
+  body.add(eyes);
+  c.eyeGroup = eyes;
+  if (c.main){
+    const demon = new THREE.Group();
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: 0x2a060d, emissive: 0x4d0010, roughness: 0.62, metalness: 0.05,
+      side: THREE.DoubleSide, transparent: true, opacity: 0.97 });
+    const boneMat = new THREE.MeshStandardMaterial({
+      color: 0x18040a, emissive: 0x33000c, roughness: 0.5, side: THREE.DoubleSide });
+    // asa de morcego: membrana recortada com dedos, desenhada em 3D
+    const wl = modelH * 1.18;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.quadraticCurveTo(wl * 0.42, wl * 0.34, wl, wl * 0.30);   // bordo de ataque até a ponta
+    shape.quadraticCurveTo(wl * 0.80, wl * 0.10, wl * 0.88, -wl * 0.16);
+    shape.quadraticCurveTo(wl * 0.66, -wl * 0.02, wl * 0.62, -wl * 0.30);
+    shape.quadraticCurveTo(wl * 0.44, -wl * 0.12, wl * 0.38, -wl * 0.38);
+    shape.quadraticCurveTo(wl * 0.20, -wl * 0.20, 0, -wl * 0.34);
+    shape.closePath();
+    const wingGeo = new THREE.ShapeGeometry(shape, 14);
+    c.wings = [];
+    for (const sgn of [-1, 1]){
+      const pivot = new THREE.Group();
+      pivot.position.set(sgn * bw * 0.20, modelH * 0.26, -bl * 0.06);
+      const wing = new THREE.Mesh(wingGeo, wingMat);
+      wing.scale.x = sgn;                       // espelha pra cada lado do corpo
+      pivot.add(wing);
+      // ossos dos dedos sobre a membrana, acompanhando a asa
+      for (const [tx, ty] of [[1, 0.30], [0.88, -0.16], [0.62, -0.30], [0.38, -0.38]]){
+        const len = Math.hypot(tx, ty) * wl;
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(modelH * 0.012, modelH * 0.006, len, 5), boneMat);
+        bone.position.set(sgn * tx * wl / 2, ty * wl / 2, modelH * 0.006);
+        bone.rotation.z = sgn * (Math.PI / 2 - Math.atan2(ty, tx)) * (sgn > 0 ? 1 : -1) + (sgn > 0 ? 0 : Math.PI);
+        bone.rotation.z = Math.atan2(ty, sgn * tx) - Math.PI / 2;
+        pivot.add(bone);
+      }
+      pivot.rotation.y = sgn * -0.38;           // varredura pra trás, saindo das costas
+      demon.add(pivot);
+      c.wings.push({ pivot, sgn });
+      // chifre curvo preso à cabeça, inclinado pra fora e pra trás
+      const horn = new THREE.Mesh(
+        new THREE.ConeGeometry(modelH * 0.055, modelH * 0.34, 10), boneMat);
+      horn.position.set(sgn * bw * 0.30, modelH * 0.52, bl * 0.34);
+      horn.rotation.z = sgn * -0.42;
+      horn.rotation.x = -0.30;
+      demon.add(horn);
+    }
+    demon.visible = false;
+    body.add(demon);
+    c.demonGroup = demon;
+  }
+  spin.add(body);
+  outer.add(spin); scene.add(outer);
+  c.group = outer; c.spinGroup = spin; c.modelClone = clone;
+  if (c.skin && skinMats && skinMats[c.skin] && c.mesh) c.mesh.material = skinMats[c.skin];
+}
+function detachGroup(c){
+  if (c.group && scene) scene.remove(c.group);
+  c.group = null; c.spinGroup = null; c.mesh = null; c.modelClone = null;
+  c.eyeGroup = null; c.demonGroup = null; c.wings = null;
+}
+function pickVariant(){ return Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * (HUES.length - 1)); }
+function setVariant(c, v){
+  c.variant = v;
+  if (c.silhouette || c.lightForm || c.skin) return; // enxame/luz/skin do zoom não trocam de cor
+  if (c.main && (form === 'luz' || form === 'wire')) return; // forma manda no material
+  if (c.mesh) c.mesh.material = catMaterials[v % catMaterials.length];
+}
+function setForm(name, dur){
+  // troca de FORMA por corte seco, igual aos vídeos: normal ⇄ gato de
+  // luz emissivo ⇄ wireframe neon ⇄ sumido (explosão do fim)
+  form = name;
+  formUntil = musicNow + (dur || 0);
+  const m = cats[0];
+  if (m && m.mesh)
+    m.mesh.material = name === 'luz' ? lightMat :
+      name === 'roxa' ? purpleMat :
+      name === 'galaxia' ? galaxyMat :
+      name === 'wire' ? wireMat :
+      catMaterials[m.variant % catMaterials.length];
+  if (name === 'luz') burst(m ? m.x : heroX(), m ? m.y : heroY(), 40, 48);
+  if (name === 'galaxia') burst(m ? m.x : heroX(), m ? m.y : heroY(), 60, 275);
+  if (name === 'wire') glitchSlices(300);
+}
+
+/* ---------- sprite reserva (enquanto o 3D carrega / se falhar) ---------- */
+const sprite = new Image();
+let spriteReady = false, spriteVariants = [];
+sprite.onload = () => {
+  spriteReady = true; spriteVariants = [sprite];
+  for (const h of [40, 90, 150, 200, 260, 320]){
+    const oc = document.createElement('canvas');
+    oc.width = sprite.naturalWidth; oc.height = sprite.naturalHeight;
+    const o = oc.getContext('2d');
+    o.filter = 'hue-rotate(' + h + 'deg) saturate(2.2) brightness(1.15)';
+    o.drawImage(sprite, 0, 0); spriteVariants.push(oc);
+  }
+};
+sprite.src = window.ASSET_MAP['assets/ethel-sprite.png'];
+
+/* RODADA 9 — pentagrama de LED desenhado no chão (o chão rachado
+   em PNG foi rejeitado pelo Rodrigo). Nada de textura colada: o
+   desenho é traçado na hora, em perspectiva no piso onde ela
+   está, com brilho de neon/LED e um anel de runas ao redor.
+   Ver drawPentagram(). */
+
+/* ---------- quadros da galeria: fotos REAIS de gatinhos ----------
+   Fontes livres (Wikimedia Commons), baixadas e guardadas em assets/:
+   quadro-gatinho.jpg      = File:Kitten 5.jpg
+   quadro-laranja.jpg      = File:Domestic Cat.jpg
+   quadro-preto.jpg        = File:A black cat named Tilly.jpg
+   quadro-cinza.jpg        = File:Cute grey kitten.jpg
+   quadro-olhos-verdes.jpg = File:Green eyes kitten.jpg
+   quadro-tigrado.jpg      = File:Gatto europeo4.jpg
+   Misturados com retratos da própria Ethel paradinha (sprite real do
+   meme), como retrato de museu. Nada de asset de jogo comercial. */
+const FRAME_DEFS = [
+  { src: window.ASSET_MAP['assets/quadro-1.jpg'] },
+  { src: window.ASSET_MAP['assets/quadro-2.jpg'] },
+  { ethel: true },
+  { src: window.ASSET_MAP['assets/quadro-3.jpg'] },
+  { src: window.ASSET_MAP['assets/quadro-4.jpg'] },
+  { src: window.ASSET_MAP['assets/quadro-5.jpg'] },
+  { src: window.ASSET_MAP['assets/quadro-6.jpg'] }
+];
+for (const f of FRAME_DEFS){
+  if (f.src){ f.img = new Image(); f.img.src = f.src; }
+}
+function frameRects(){
+  // retratos na parede branca; no celular, fileira de cima + dois nas
+  // laterais; na tela larga, a parede inteira de quadros
+  if (W < H){
+    return [
+      { d: FRAME_DEFS[0], x: 0.035, y: 0.078, w: 0.27, h: 0.150 },
+      { d: FRAME_DEFS[2], x: 0.345, y: 0.062, w: 0.31, h: 0.195 },
+      { d: FRAME_DEFS[3], x: 0.695, y: 0.078, w: 0.27, h: 0.150 },
+      { d: FRAME_DEFS[1], x: 0.035, y: 0.288, w: 0.235, h: 0.140 },
+      { d: FRAME_DEFS[4], x: 0.73,  y: 0.288, w: 0.235, h: 0.140 }
+    ];
+  }
+  return [
+    { d: FRAME_DEFS[0], x: 0.030, y: 0.10, w: 0.155, h: 0.30 },
+    { d: FRAME_DEFS[1], x: 0.205, y: 0.13, w: 0.135, h: 0.27 },
+    { d: FRAME_DEFS[2], x: 0.395, y: 0.07, w: 0.21,  h: 0.36 },
+    { d: FRAME_DEFS[3], x: 0.625, y: 0.13, w: 0.155, h: 0.27 },
+    { d: FRAME_DEFS[4], x: 0.800, y: 0.10, w: 0.165, h: 0.30 }
+  ];
+}
+function drawFramePhoto(d, x, y, w, h, dark){
+  // foto real recortada pra preencher o quadro (cover), sem esticar
+  if (d.ethel){
+    const g = bg.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, dark && form === 'wire' ? 'hsl(' + roomHue + ',90%,7%)' : dark ? '#2a0d12' : '#f7f3ea');
+    g.addColorStop(1, dark ? '#12040a' : '#e4ddcd');
+    bg.fillStyle = g; bg.fillRect(x, y, w, h);
+    if (spriteReady){
+      const sw = w * 0.92, sh = sw * (sprite.naturalHeight / sprite.naturalWidth);
+      const fit = Math.min(1, (h * 0.96) / sh);
+      const dw = sw * fit, dh = sh * fit;
+      bg.save();
+      bg.beginPath(); bg.rect(x, y, w, h); bg.clip();
+      bg.translate(x + w/2, y + h/2);
+      // na loucura, a Ethel do quadro gira dentro da moldura (horário),
+      // rápido junto com a performance — e TUDO dela gira junto
+      if (madness) bg.rotate(frameAngle);
+      bg.drawImage(sprite, -dw/2, -dh/2, dw, dh);
+      if (madness && intensity > 0.30 && audio.currentTime >= 5.99){ // começo limpo: olhos só no drop
+        // OLHOS VERMELHOS PRESOS AO ROSTO (rodada 11): desenhados DENTRO
+        // da mesma transformação girada da foto, nas posições reais dos
+        // olhos no sprite (centros medidos: 57% e 80% da largura, 34% da
+        // altura) — acompanham ela em qualquer ângulo, meio demoníada.
+        bg.globalCompositeOperation = 'lighter';
+        const eyeR = Math.max(6, dw * 0.075);
+        for (const fx of [0.57, 0.80]){
+          const ex = (fx - 0.5) * dw, ey = (0.34 - 0.5) * dh;
+          const rg = bg.createRadialGradient(ex, ey, 0, ex, ey, eyeR);
+          rg.addColorStop(0, 'rgba(255,235,220,0.98)');
+          rg.addColorStop(0.28, 'rgba(255,45,40,0.98)');
+          rg.addColorStop(0.62, 'rgba(220,0,25,0.55)');
+          rg.addColorStop(1, 'rgba(255,0,0,0)');
+          bg.fillStyle = rg;
+          bg.beginPath(); bg.arc(ex, ey, eyeR, 0, Math.PI * 2); bg.fill();
+          bg.fillStyle = 'rgba(255,30,30,0.95)'; // núcleo do olho aceso
+          bg.beginPath(); bg.arc(ex, ey, eyeR * 0.34, 0, Math.PI * 2); bg.fill();
+        }
+        bg.globalCompositeOperation = 'source-over';
+      }
+      bg.restore();
+    }
+    return;
+  }
+  const img = d.img;
+  if (!img || !img.complete || !img.naturalWidth){
+    bg.fillStyle = dark ? '#1a0a10' : '#efece3'; bg.fillRect(x, y, w, h);
+    return;
+  }
+  if (dark && form === 'wire'){
+    // referência do Rodrigo: sala em contorno neon, fundo escuro da
+    // MESMA cor, conteúdo escuro dentro — quadro legível pelo contorno
+    bg.fillStyle = 'hsl(' + roomHue + ',90%,7%)'; bg.fillRect(x, y, w, h);
+    const sc2 = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    bg.save(); bg.beginPath(); bg.rect(x, y, w, h); bg.clip();
+    bg.globalAlpha = 0.34;
+    bg.drawImage(img, x + (w - img.naturalWidth*sc2)/2, y + (h - img.naturalHeight*sc2)/2 - img.naturalHeight*sc2*0.06,
+                 img.naturalWidth*sc2, img.naturalHeight*sc2);
+    bg.globalAlpha = 1; bg.globalCompositeOperation = 'multiply';
+    bg.fillStyle = 'hsl(' + roomHue + ',100%,62%)'; bg.fillRect(x, y, w, h);
+    bg.globalCompositeOperation = 'source-over';
+    bg.strokeStyle = 'hsla(' + roomHue + ',100%,72%,0.95)'; bg.lineWidth = 2.4;
+    bg.shadowColor = 'hsl(' + roomHue + ',100%,60%)'; bg.shadowBlur = 14;
+    bg.strokeRect(x + 1, y + 1, w - 2, h - 2); bg.shadowBlur = 0;
+    bg.restore(); return;
+  }
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+  bg.save();
+  bg.beginPath(); bg.rect(x, y, w, h); bg.clip();
+  bg.drawImage(img, x + (w - dw)/2, y + (h - dh)/2 - dh*0.06, dw, dh);
+  if (dark){ // a sala escura tinge os quadros junto
+    bg.fillStyle = 'hsla(' + roomHue + ',85%,10%,0.52)';
+    bg.fillRect(x, y, w, h);
+    bg.fillStyle = 'hsla(' + roomHue + ',100%,55%,' + (0.05 + beatPulse * 0.10) + ')';
+    bg.fillRect(x, y, w, h);
+  }
+  bg.restore();
+}
+function drawFrames(dark){
+  const rects = frameRects();
+  for (let i = 0; i < rects.length; i++){
+    const r = rects[i];
+    // EXPANSÃO pra tela cheia: quadros abrem pra fora e somem da cena
+    const ex = expandK * (r.x + r.w/2 - 0.5) * W * 0.9;
+    const ey = expandK * (r.y + r.h/2 - 0.42) * H * 0.7;
+    const x = W * r.x + ex, y = H * r.y + ey, w = W * r.w, h = H * r.h;
+    // na loucura os quadros tremem e entortam com a sala (anomalia)
+    const tilt = madness
+      ? (Math.sin(musicNow * 7 + i * 2.1) * 0.012 + (i % 2 ? 1 : -1) * 0.035 * intensity)
+        * (1 + beatPulse * 1.6) + (frozen && madness ? (i % 2 ? 0.05 : -0.05) : 0)
+      : 0;
+    bg.save();
+    bg.globalAlpha = 1 - expandK * 0.88;
+    bg.translate(x + w/2, y + h/2); bg.rotate(tilt); bg.translate(-w/2, -h/2);
+    // moldura de museu de verdade (rodada 15): madeira com veio,
+    // profundidade, filete dourado, passe-partout chanfrado e vidro
+    const mat = Math.max(9, w * 0.062);
+    const wireF = dark && form === 'wire';
+    bg.shadowColor = dark ? 'rgba(0,0,0,0.75)' : 'rgba(58,46,28,0.34)';
+    bg.shadowBlur = dark ? 18 : 20; bg.shadowOffsetX = dark ? 3 : 6; bg.shadowOffsetY = 10;
+    bg.fillStyle = wireF ? 'hsl(' + roomHue + ',90%,5%)' : dark ? '#170a0c' : '#2e1d12';
+    bg.fillRect(0, 0, w, h);
+    bg.shadowBlur = 0; bg.shadowOffsetX = 0; bg.shadowOffsetY = 0;
+    if (!wireF){
+      // corpo da moldura: madeira envernizada com luz diagonal
+      const wood = bg.createLinearGradient(0, 0, w, h);
+      if (dark){ wood.addColorStop(0, '#3a2118'); wood.addColorStop(0.45, '#201109'); wood.addColorStop(1, '#120806'); }
+      else { wood.addColorStop(0, '#6b4a2c'); wood.addColorStop(0.38, '#4a301c'); wood.addColorStop(0.72, '#33200f'); wood.addColorStop(1, '#54381f'); }
+      bg.fillStyle = wood; bg.fillRect(0, 0, w, h);
+      // veio da madeira correndo ao longo de cada travessa
+      bg.save(); bg.beginPath(); bg.rect(0, 0, w, h); bg.rect(mat, mat, w - mat*2, h - mat*2);
+      bg.clip('evenodd');
+      for (let gI = 0; gI < 26; gI++){
+        const t = (gI * 0.6180339887) % 1;
+        bg.strokeStyle = gI % 3 ? 'rgba(24,13,6,0.20)' : 'rgba(214,170,110,0.16)';
+        bg.lineWidth = 0.8 + (gI % 3) * 0.35;
+        bg.beginPath(); // veio horizontal (travessas de cima/baixo)
+        const gy = gI % 2 ? h - 2 - t * (mat - 3) : 2 + t * (mat - 3);
+        bg.moveTo(0, gy);
+        bg.bezierCurveTo(w * 0.3, gy + Math.sin(gI * 7.1) * 1.6, w * 0.7, gy - Math.sin(gI * 5.3) * 1.6, w, gy + Math.sin(gI * 3.7));
+        bg.stroke();
+        bg.beginPath(); // veio vertical (laterais)
+        const gx = gI % 2 ? w - 2 - t * (mat - 3) : 2 + t * (mat - 3);
+        bg.moveTo(gx, 0);
+        bg.bezierCurveTo(gx + Math.sin(gI * 6.3) * 1.6, h * 0.3, gx - Math.sin(gI * 4.9) * 1.6, h * 0.7, gx + Math.sin(gI * 2.9), h);
+        bg.stroke();
+      }
+      bg.restore();
+      // profundidade: sombra interna onde a moldura encontra o passe-partout
+      bg.strokeStyle = 'rgba(0,0,0,0.55)'; bg.lineWidth = 2.4;
+      bg.strokeRect(mat - 1.2, mat - 1.2, w - mat*2 + 2.4, h - mat*2 + 2.4);
+    }
+    if (wireF){ // moldura = contorno neon aceso
+      bg.strokeStyle = 'hsla(' + roomHue + ',100%,70%,0.98)';
+      bg.lineWidth = 3; bg.shadowColor = 'hsl(' + roomHue + ',100%,60%)'; bg.shadowBlur = 18;
+      bg.strokeRect(1.5, 1.5, w - 3, h - 3); bg.shadowBlur = 0;
+    }
+    // filete dourado interno (gilt) com brilho em cima e sombra embaixo
+    bg.strokeStyle = dark ? 'hsla(' + roomHue + ',100%,60%,0.8)' : '#c8a24a';
+    bg.lineWidth = Math.max(2, w * 0.014);
+    bg.strokeRect(mat - 3.4, mat - 3.4, w - (mat - 3.4)*2, h - (mat - 3.4)*2);
+    if (!wireF){
+      bg.strokeStyle = dark ? 'rgba(255,220,170,0.28)' : 'rgba(255,236,190,0.75)';
+      bg.lineWidth = 1.1;
+      bg.beginPath(); bg.moveTo(mat - 4.6, h - mat + 4.6); bg.lineTo(mat - 4.6, mat - 4.6);
+      bg.lineTo(w - mat + 4.6, mat - 4.6); bg.stroke();
+    }
+    // chanfro externo: luz em cima/esquerda, sombra embaixo/direita
+    bg.strokeStyle = dark ? 'rgba(255,120,120,0.25)' : 'rgba(255,226,170,0.50)';
+    bg.lineWidth = 1.6;
+    bg.beginPath(); bg.moveTo(1, h - 1); bg.lineTo(1, 1); bg.lineTo(w - 1, 1); bg.stroke();
+    bg.strokeStyle = 'rgba(0,0,0,0.50)';
+    bg.beginPath(); bg.moveTo(1, h - 1); bg.lineTo(w - 1, h - 1); bg.lineTo(w - 1, 1); bg.stroke();
+    // passe-partout de papel com grão e chanfro interno
+    const matG = bg.createLinearGradient(0, mat, 0, h - mat);
+    if (dark){ matG.addColorStop(0, '#2c1820'); matG.addColorStop(1, '#1a0d13'); }
+    else { matG.addColorStop(0, '#fffdf6'); matG.addColorStop(0.7, '#f6f0e1'); matG.addColorStop(1, '#e9e0cb'); }
+    bg.fillStyle = matG;
+    bg.fillRect(mat, mat, w - mat*2, h - mat*2);
+    if (!wireF && typeof fillGrain === 'function'){
+      bg.save(); bg.beginPath(); bg.rect(mat, mat, w - mat*2, h - mat*2);
+      bg.rect(mat + 4, mat + 4, w - (mat + 4)*2, h - (mat + 4)*2); bg.clip('evenodd');
+      fillGrain(mat, mat, w - mat*2, h - mat*2, 0.5); bg.restore();
+    }
+    bg.strokeStyle = dark ? 'rgba(0,0,0,0.65)' : 'rgba(122,104,74,0.55)';
+    bg.lineWidth = 1.4;
+    bg.strokeRect(mat + 3.4, mat + 3.4, w - (mat + 3.4)*2, h - (mat + 3.4)*2);
+    bg.strokeStyle = dark ? 'rgba(255,210,190,0.14)' : 'rgba(255,255,255,0.85)';
+    bg.lineWidth = 1;
+    bg.beginPath(); bg.moveTo(mat + 4.6, h - mat - 4.6); bg.lineTo(mat + 4.6, mat + 4.6);
+    bg.lineTo(w - mat - 4.6, mat + 4.6); bg.stroke();
+    drawFramePhoto(r.d, mat + 5, mat + 5, w - (mat+5)*2, h - (mat+5)*2, dark);
+    if (!wireF){
+      // sombra da moldura caindo sobre a foto (topo e esquerda)
+      const ish = bg.createLinearGradient(0, mat + 5, 0, mat + 5 + Math.max(10, h * 0.07));
+      ish.addColorStop(0, 'rgba(20,12,6,' + (dark ? 0.42 : 0.30) + ')'); ish.addColorStop(1, 'rgba(20,12,6,0)');
+      bg.fillStyle = ish; bg.fillRect(mat + 5, mat + 5, w - (mat+5)*2, Math.max(10, h * 0.07));
+      const ish2 = bg.createLinearGradient(mat + 5, 0, mat + 5 + Math.max(8, w * 0.05), 0);
+      ish2.addColorStop(0, 'rgba(20,12,6,' + (dark ? 0.30 : 0.20) + ')'); ish2.addColorStop(1, 'rgba(20,12,6,0)');
+      bg.fillStyle = ish2; bg.fillRect(mat + 5, mat + 5, Math.max(8, w * 0.05), h - (mat+5)*2);
+      // vidro: duas faixas de reflexo diagonal + fio de brilho na borda
+      bg.save(); bg.beginPath(); bg.rect(mat + 5, mat + 5, w - (mat+5)*2, h - (mat+5)*2); bg.clip();
+      const ga = dark ? 0.04 : 0.075;
+      bg.fillStyle = 'rgba(255,255,255,' + ga + ')';
+      bg.beginPath();
+      bg.moveTo(w * 0.08, h); bg.lineTo(w * 0.52, 0); bg.lineTo(w * 0.72, 0); bg.lineTo(w * 0.28, h);
+      bg.closePath(); bg.fill();
+      bg.fillStyle = 'rgba(255,255,255,' + ga * 0.55 + ')';
+      bg.beginPath();
+      bg.moveTo(w * 0.34, h); bg.lineTo(w * 0.78, 0); bg.lineTo(w * 0.86, 0); bg.lineTo(w * 0.42, h);
+      bg.closePath(); bg.fill();
+      bg.restore();
+    }
+    bg.restore();
+  }
+}
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  for (const cv of [bgC, fgC]){ cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+  bg.setTransform(DPR,0,0,DPR,0,0); fg.setTransform(DPR,0,0,DPR,0,0);
+  if (renderer){
+    renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+    camera.left = -W/2; camera.right = W/2; camera.top = H/2; camera.bottom = -H/2;
+    camera.updateProjectionMatrix();
+  }
+}
+window.addEventListener('resize', resize);
+
+/* ---------- estado ---------- */
+let cats = [], madness = false, shake = 0;
+let flashes = [], particles = [], streaks = [], rings = [];
+let pentaRot = 0, pentaGlow = 0, pentaScale = 0, pentaFlash = 0, beatPulse = 0, roomHue = 0;
+let intensity = 0, intensityTarget = 0, frozen = false, section = 'quieto';
+let glitchUntil = 0, hueShiftGlobal = 0, peakCount = 0, lastTrickAt = -99;
+let musicNow = 0; // relógio visual: só anda quando a música anda (congela na paradinha)
+let lifeDt = 0, prevLifeT = 0; // vida do pico medida no relógio da faixa
+let demonK = 0;                // Ethel possuída (0..1)
+/* RODADA 5: o pentagrama NÃO existe no início nem durante o canto.
+   dropOpen só vira true no pancadão (5,99s da faixa); darkK é a
+   transição cinematográfica da galeria clara pra sala escura. */
+let dropOpen = false, darkK = 0, lightPulse = 0;
+/* RODADA 6 — comportamento dos dois vídeos, analisados quadro a quadro:
+   não há animação articulada; é CORTE SECO de pose do próprio modelo
+   (deitado morph1 ⇄ de pé nas quatro patas morph0), giro yaw horário, material emissivo
+   (gato de luz), encolher pra bolinha de luz (gato some), enxame de
+   silhuetas, strobe de cores + aberração RGB e fase wireframe neon. */
+let standing = true;           // começa DE PÉ nas quatro patas (vídeo original)
+let standClickUntil = 0;       // glitch de pose ao clicar (relógio real)
+let lieClickUntil = 0;         // glitch quieto: deitado por ~1s, sem música
+/* RODADA 9 — start por cliques com miado (sem giro/corda) */
+const CLICKS_TO_START = 8;     // 8 cliques nela: mia subindo, tela apaga, OIIA
+let clickCount = 0, meowCount = 0, lastMeowFreq = 0, lastClickAt = 0;
+let startPhase = 'quieto';     // quieto | clicando | preto | oiia
+let clickRise = 0, clickAnimAt = -1e9, blackoutTimer = null;
+let colorGlitch = null, colorGlitchIdx = 0; // negativo colorido ⇄ flash de cor cheia
+let frameAngle = 0;              // giro da Ethel dentro do quadro (olhos vão junto)
+let introVignette = 0;           // RODADA 12: vinheta fechando na 2ª parada do começo
+let pastelUntil = 0, expandUntil = 0, expandK = 0; // fundo pastel do drop / cena abrindo
+let negIdx = 0, flashIdx = 0, nextGlitchAt = 0;    // negativo e flash com contadores próprios
+const tintEl = document.getElementById('tint');
+let trackEnergy = 0;             // energia da faixa agora: manda na velocidade do giro
+const COLOR_GLITCH = ['#ff1626', '#1246ff', '#ffd400', '#8b2bff']; // vermelho, azul, amarelo, roxo
+let poseCount = 0;
+let form = 'normal';           // normal | luz | wire | gone
+let formUntil = 0;             // musicNow em que a forma acaba
+let lightMat = null, wireMat = null, silhouetteMat = null, purpleMat = null, galaxyMat = null;
+let strobeBlackMat = null, strobeWhiteMat = null; // silhueta invertida do estrobo (rodada 14)
+let skinMats = null;           // skins do Infinity Zoom (rodada 15)
+const SKIN_ORDER = ['wire','branca','verde','diabo','roxo','vermelha','galaxia','azul','dourada','natural'];
+let prevVoice = null, fimAt = 0;
+let strobeNext = 0, rgbK = 0;  // strobe da sala + aberração cromática
+/* RODADA 16 — Infinity Zoom aos 56s, na batida; estrobo no drop alto.
+   Grade da faixa: BEAT0 6,0s, beat 0,4s (150 BPM) — 56,0s cai
+   EXATAMENTE no beat 125. Lançamento a cada quarto de beat e voo
+   de 1 beat: tudo pousa na grade, sem deriva. */
+const DIVINO_START = 56.0, DIVINO_END = 64.0;   // janela do Infinity Zoom na faixa (8s, como antes)
+const DIVINO_INTERVAL = 0.10;                   // rodada 16: um gato a cada quarto de beat (10/s; era 0,46s)
+const DIVINO_DUR = 0.40;                        // voo de exatamente 1 beat: toma a tela no beat seguinte
+let nextDivinoSpawnAt = DIVINO_START;           // próximo spawn, no relógio da faixa
+let strobeCat = null;                           // 'preto' | 'branco': silhueta invertida no estrobo
+const BW_STROBE_START = 106.4, BW_STROBE_END = 114.0; // rodada 15: 7,6s de estrobo (era 4,8s) pra dar tempo de ver
+const BW_STROBE_HZ = 6;                          // 6 ciclos branco-preto/s = 12 trocas/s
+let divinoCount = 0;                             // quantos gatos divinos já vieram
+function divinoAt(t){ return madness && t >= DIVINO_START && t < DIVINO_END + DIVINO_DUR; }
+function bwStrobeAt(t){
+  // tela-estrobo: branco/preto alternando na fase exata da faixa
+  if (!madness || t < BW_STROBE_START || t >= BW_STROBE_END) return null;
+  const hz = REDUCED ? 2 : BW_STROBE_HZ;
+  return Math.floor((t - BW_STROBE_START) * hz * 2) % 2 === 0 ? 'branco' : 'preto';
+}
+let glitchSlicesUntil = 0;     // fatias de glitch na cena (relógio real)
+let explosionK = 0;            // explosão de luz no fim da faixa
+const STROBE_HUES = [25, 330, 185, 265, 0, 50]; // laranja rosa ciano roxo vermelho amarelo
+function poseStanding(){ return performance.now() >= lieClickUntil && (standing || performance.now() < standClickUntil); }
+function glitchSlices(ms){
+  if (REDUCED) return;
+  glitchSlicesUntil = Math.max(glitchSlicesUntil, performance.now() + (ms || 200));
+  rgbK = Math.max(rgbK, 0.9);
+}
+
+const MODES = ['fly','fly','corner','corner','fall','balloon','orbit','swarm','zoom','corner'];
+function makeCat(x, y, size, main){
+  const c = {
+    x, y, size, baseSize: size, main: !!main,
+    angle: Math.random() * Math.PI * 2,
+    spin: CW * (0.35 + Math.random() * 0.45), // sempre horário
+    tilt: (Math.random() - 0.5) * 0.16, tumble: 0, tumbleSpeed: 0,
+    vx: 0, vy: 0, variant: 0, born: musicNow,
+    bobPhase: Math.random() * Math.PI * 2,
+    mode: 'hero', modeT: 0, phase: '', life: Infinity, hitsLeft: 0, trickDur: 0, dead: false,
+    punch: 0, squashX: 0, squashY: 0, group: null, spinGroup: null, mesh: null, modelClone: null,
+    orbK: 0, orbTrail: [], spawnDelay: 0, prevVariant: 0,
+    silhouette: false, lightForm: false, // enxame preto / segundo gato de luz
+    prevX: x, prevY: y
+  };
+  attachGroup(c);
+  return c;
+}
+function mainSize(){ // proporcional na tela (rodada 11): o corpo dela é ~1,45x a altura de referência, então o tamanho leva largura E altura em conta — nada de gato gigante tampando os quadros
+  return Math.max(118, Math.min(W * 0.40, H * 0.27, 192)); }
+function heroX(){ return W / 2; }
+function heroY(){ return H * 0.82 - mainSize() * 0.5; } // rodada 15: patas direto no piso (0,82 da altura), sem pedestal
+function reset(){
+  // abertura: UM gato só, DE PÉ nas quatro patas, quietinho encarando.
+  // BUG CORRIGIDO (rodada 17, relato do Rodrigo: "quando reinicia ele
+  // fica branco"): limpar TODO o estado ANTES de criar a gatinha nova.
+  // Antes ela nascia com form/standing da performance anterior — reset
+  // durante o gato de luz fazia attachGroup dar o material branco
+  // (lightMat) pra nova, setVariant retornava sem trocar porque a
+  // forma mandava, e só depois form virava 'normal': o branco ficava
+  // preso na abertura pra sempre (idem wireframe e pose deitada).
+  madness = false; form = 'normal'; formUntil = 0; strobeCat = null;
+  standing = true; standClickUntil = 0; lieClickUntil = 0;
+  demonK = 0; demonUniform.value = 0;
+  dropOpen = false; darkK = 0; lightPulse = 0; beatPulse = 0;
+  pentaGlow = 0; pentaScale = 0; pentaFlash = 0; pentaRot = 0;
+  shake = 0; flashes = []; particles = []; streaks = []; rings = [];
+  clickCount = 0; clickRise = 0; clickAnimAt = -1e9; lastClickAt = 0;
+  startPhase = 'quieto'; colorGlitch = null; prevVoice = null; fimAt = 0;
+  introVignette = 0; pastelUntil = 0; expandUntil = 0; expandK = 0;
+  frameAngle = 0; trackEnergy = 0; glitchSlicesUntil = 0; glitchUntil = 0;
+  nextGlitchAt = 0; strobeNext = 0; rgbK = 0; explosionK = 0;
+  intensity = 0; intensityTarget = 0; frozen = false; section = 'quieto';
+  hueShiftGlobal = 0; roomHue = 0; peakCount = 0; lastTrickAt = -99;
+  divinoCount = 0; nextDivinoSpawnAt = DIVINO_START;
+  evIndex = 0; beatIndex = -1; phraseIndex = -1; lastTrackT = 0;
+  lifeDt = 0; prevLifeT = 0; musicNow = 0;
+  if (blackoutTimer){ clearTimeout(blackoutTimer); blackoutTimer = null; }
+  clearColorGlitchVisual(); glC.style.filter = ''; bgC.style.filter = '';
+  for (const c of cats) detachGroup(c);
+  cats = [makeCat(heroX(), heroY(), mainSize(), true)];
+  const m = cats[0];
+  // estado inicial explícito, sem depender da ordem: posição, pose,
+  // material natural — nunca luz, estrobo, skin ou wireframe
+  m.x = heroX(); m.y = heroY(); m.baseSize = m.size = mainSize();
+  m.angle = STAND_ANGLE; m.spin = 0; // de pezinho paradinha DE FRENTE encarando, sem música
+  m.tilt = 0; m.tumble = 0; m.tumbleSpeed = 0; m.vx = 0; m.vy = 0;
+  m.variant = 0; m.mode = 'hero'; m.phase = ''; m.dead = false;
+  m.punch = 0; m.squashX = 0; m.squashY = 0; m.orbK = 0; m.orbTrail = [];
+  m.skin = null; m.silhouette = false; m.lightForm = false; m.mirror = 1;
+  if (m.mesh && catMaterials.length) m.mesh.material = catMaterials[0]; // pele natural
+  if (m.mesh && m.mesh.morphTargetInfluences) m.mesh.morphTargetInfluences[0] = 0; // de pé nas quatro patas
+  if (m.group) m.group.visible = true;
+  if (m.eyeGroup) m.eyeGroup.visible = false;
+  if (m.demonGroup) m.demonGroup.visible = false;
+  stopTrack();
+}
+function clearExtras(){
+  for (let i = cats.length - 1; i > 0; i--){ detachGroup(cats[i]); cats.splice(i, 1); }
+}
+function startReturn(c){
+  // volta pro palco: o protagonista pousa no pentagrama; gato de pico
+  // encolhe de volta pra dentro dele e some
+  c.mode = 'return'; c.phase = ''; c.modeT = 0; c.vx = 0; c.vy = 0;
+  c.tumbleSpeed = 0; c.squashX = 0; c.squashY = 0;
+  if (c.main) c.spin = CW * Math.max(Math.abs(c.spin), 10.5);
+  c.orbK = 0; c.orbTrail = [];
+}
+window.addEventListener('resize', () => { if (!madness && cats.length === 1) reset(); });
+
+const FRONT_ANGLE = 0.55; // frontal do DEITADO medido em render: olhos/focinho/orelhas simétricos
+/* POSE DE FRENTE FIEL AO MEME (rodada 13): no original, parada ela
+   fica de pé nas quatro patas com o CORPO de frente pra câmera e o
+   rosto encarando o espectador — não de lado com o corpo comprido
+   atravessado. No modelo, o rosto encara em FRONT_ANGLE com o corpo
+   de lado; girando o yaw ~0,25 rad no sentido horário (medido em
+   render do modelo: 0,55 = de lado, 0,30 = corpo em 3/4 com o
+   rosto encarando, 0 = corpo de frente mas rosto virado) o corpo
+   vem pra frente, as patas da frente ficam no centro, o rabo some
+   atrás e os dois olhos olham pra você, igual à parada do original. */
+const STAND_ANGLE = FRONT_ANGLE - 0.25; // = 0,30 rad
+function nearestFront(angle){
+  return Math.round((angle - FRONT_ANGLE) / (Math.PI * 2)) * Math.PI * 2 + FRONT_ANGLE;
+}
+function nearestStand(angle){
+  return Math.round((angle - STAND_ANGLE) / (Math.PI * 2)) * Math.PI * 2 + STAND_ANGLE;
+}
+function isIntroTime(t){ return t < 5.99; }
+/* RODADA 12+13+14 — COMEÇO EXATO, mapeado nos onsets e silêncios
+   MEDIDOS na faixa dele: antes da 1ª voz (0,20s) ela fica PARADA
+   na mesma posição, de pé de frente olhando pra você, SEM giro
+   nenhum; o giro entra JUNTO com a voz: 1º canto BEM RAPIDINHO
+   (2 voltas/s) → silêncio PARADA de pé imóvel → 2º canto (3,04s)
+   MAIS DEVAGAR (1 volta/s) → silêncio PARADA de pé com vinheta
+   → drop (pauleira) e putaria sem parar. */
+/* RODADA 14 — onsets MEDIDOS na faixa dele (RMS em janelas de 2ms):
+   1ª voz entra em 0,200s e cala em 1,71s; silêncio até a 2ª voz
+   em 3,041s, que cala em 5,05s; drop em 5,988s. O giro entra
+   JUNTO com a voz, sem atraso: 1ª vez BEM RAPIDINHO (2 voltas/s,
+   ~3 voltas no canto), 2ª vez MAIS DEVAGAR (1 volta/s, ~2 voltas),
+   3ª é a pauleira. O ângulo é função direta do tempo da faixa —
+   frame lento não atrasa nem acumula deriva. */
+const FIRST_AH = 0.20;   // 1ª voz: o giro entra junto, bem rapidinho
+const SECOND_AH = 3.04;  // 2ª voz: gira de novo, mais devagar
+const CANTO1_END = 1.71, CANTO2_END = 5.05; // a voz cala: para de pé
+const CANTO1_REV = 2.0, CANTO2_REV = 1.0;   // voltas/s de cada canto
+function introPhaseAt(t){
+  if (t < FIRST_AH) return { name: 'espera', spin: 0, standing: true, vignette: 0, angle: STAND_ANGLE };
+  if (t < CANTO1_END) return { name: 'canto1', spin: CW * Math.PI * 2 * CANTO1_REV, standing: false, vignette: 0,
+    angle: STAND_ANGLE + CW * Math.PI * 2 * CANTO1_REV * (t - FIRST_AH) };
+  if (t < SECOND_AH) return { name: 'parada1', spin: 0, standing: true, vignette: 0, angle: STAND_ANGLE };
+  if (t < CANTO2_END) return { name: 'canto2', spin: CW * Math.PI * 2 * CANTO2_REV, standing: false, vignette: 0,
+    angle: STAND_ANGLE + CW * Math.PI * 2 * CANTO2_REV * (t - SECOND_AH) };
+  if (t < 5.99) return { name: 'parada2', spin: 0, standing: true, vignette: Math.min(1, (t - CANTO2_END) / 0.94), angle: STAND_ANGLE };
+  return null;
+}
+function isRespiro(t){ return t >= 208.07 && t < 210.30; } // respiro final claro, deitada devagar
+function impactFX(x, y, power, hue){
+  // impacto sem vidro quebrado (rodada 9: crack fora) — só o anel
+  // de choque e as faíscas da porrada
+  rings.push({ x, y, r: 12 * power, vr: 340 * power, life: 1, hue,
+    w: 5 * power, flat: 0.62 });
+  if (rings.length > 24) rings.shift();
+  burst(x, y, Math.round(16 * power), hue);
+}
+function pickCornerTarget(c){
+  const m = Math.max(34, c.size * 0.36);
+  const pts = [
+    [m, m], [W - m, m], [m, H - m], [W - m, H - m],           // os quatro cantos
+    [m, H * 0.5], [W - m, H * 0.5], [W * 0.5, m], [W * 0.5, H - m] // meios das paredes
+  ];
+  let p = pts[Math.floor(Math.random() * (Math.random() < 0.72 ? 4 : pts.length))];
+  if (Math.hypot(p[0] - c.x, p[1] - c.y) < 90)
+    p = pts[(pts.indexOf(p) + 2) % 4]; // não bate no canto onde já está
+  c.targetX = p[0]; c.targetY = p[1];
+  const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1;
+  const sp = 540 + Math.random() * 340;
+  c.vx = dx / d * sp; c.vy = dy / d * sp;
+}
+function assignMode(c, fromPentagram, forced){
+  if (c.main){ standing = false; standClickUntil = 0; lieClickUntil = 0; } // truque é deitado girando
+  c.mode = forced || MODES[Math.floor(Math.random() * MODES.length)];
+  // teto de gatos esmagados no vidro ao mesmo tempo (senão tampa a tela)
+  if (c.mode === 'glass' &&
+      cats.filter(o => o !== c && o.mode === 'glass').length >= 2) c.mode = 'corner';
+  c.modeT = 0; c.phase = ''; c.squashX = 0; c.squashY = 0;
+  // TODOS giram no sentido horário, igual ao videozinho do museu
+  c.spin = CW * (c.main ? 10.5 + Math.random() * 4.0 : 8.5 + Math.random() * 5.5); // rodada 11: nunca devagar
+  c.tumbleSpeed = (!c.main && Math.random() < 0.3) ? CW * Math.random() * 3.2 : 0;
+  c.trickDur = c.mode === 'balloon' ? 3.4 : c.mode === 'fly' ? 3.6 :
+               c.mode === 'fall' ? 3.4 : c.mode === 'lightball' ? 5.0 :
+               c.mode === 'lightcat' ? 6.4 :
+               c.mode === 'demon' ? 5.6 : c.mode === 'advance' ? 3.4 : 0;
+  if (c.mode !== 'lightball'){ c.orbK = 0; c.orbTrail = []; }
+  const sp = 130 + Math.random() * 300, a = Math.random() * Math.PI * 2;
+  if (c.mode === 'fly' || c.mode === 'balloon'){
+    c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp - 60;
+    if (c.mode === 'balloon') c.vy = -Math.abs(c.vy) - 40; // balão sobe flutuando
+  } else if (c.mode === 'fall'){
+    c.vx = (Math.random() - 0.5) * 260; c.vy = -120 - Math.random() * 220;
+  } else if (c.mode === 'glass'){
+    // voa pra cima da câmera e esmaga a cara no vidro
+    if (fromPentagram && cats[0]){ c.x = cats[0].x; c.y = cats[0].y; }
+    c.phase = 'approach';
+    c.fromX = c.x; c.fromY = c.y;
+    if (!c.main) c.size = Math.min(c.size, mainSize() * 0.42);
+    c.fromSize = Math.max(30, c.size);
+    c.finalSize = Math.min(W * (c.main ? 0.86 : 0.73), H * 0.62) * (0.9 + Math.random() * 0.2);
+    c.targetX = W * (0.24 + Math.random() * 0.52);
+    c.targetY = H * (0.26 + Math.random() * 0.42);
+    c.dur = 0.55 + Math.random() * 0.6;
+    c.stickDur = 0.65 + Math.random() * 0.45;
+    c.peelDir = Math.random() < 0.5 ? -1 : 1;
+    c.startAngle = c.angle;
+    // um giro inteiro HORÁRIO e cara esmagada no vidro
+    c.frontAngle = nearestFront(c.angle) + CW * Math.PI * 2;
+    c.startTilt = c.tilt;
+    c.tumbleSpeed = 0;
+  } else if (c.mode === 'corner'){
+    c.phase = 'travel';
+    c.tumbleSpeed = 0;
+    c.hitsLeft = c.main ? 3 : 999; // protagonista bate em 3 cantos e volta
+    pickCornerTarget(c);
+  } else if (c.mode === 'swarm'){
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    c.vx = dir * (420 + Math.random() * 380); c.vy = (Math.random() - 0.5) * 90;
+    c.baseSize = 46 + Math.random() * 60; c.size = c.baseSize;
+    if (fromPentagram){ c.x = dir > 0 ? -60 : W + 60; c.y = H * (0.12 + Math.random() * 0.7); }
+  } else if (c.mode === 'zoom'){
+    if (c.main){
+      c.baseSize = mainSize(); c.size = c.baseSize; // cresce do palco pra câmera
+      c.vx = 0; c.vy = 0; c.spin = CW * (10.0 + Math.random() * 3.0);
+    } else {
+      c.baseSize = 34 + Math.random() * 30;
+      c.size = Math.min(c.size, c.baseSize + 26);
+      c.vx = (Math.random() - 0.5) * 60; c.vy = (Math.random() - 0.5) * 60;
+      c.spin = CW * (1.6 + Math.random() * 2.2);
+    }
+  } else if (c.mode === 'orbit'){
+    const main = cats[0];
+    if (!fromPentagram && main && Math.hypot(c.x - main.x, c.y - main.y) > 50){
+      c.orbitA = Math.atan2((c.y - main.y) / 0.72, c.x - main.x);
+      c.orbitR = Math.max(90, Math.min(Math.hypot(c.x - main.x, (c.y - main.y) / 0.72),
+        Math.min(W, H) * 0.34));
+    } else {
+      c.orbitR = 90 + Math.random() * Math.min(W, H) * 0.34;
+      c.orbitA = Math.random() * Math.PI * 2;
+    }
+    c.orbitSpeed = 1.1 + Math.random() * 1.6; // órbita horária na tela (y p/ baixo)
+  }
+  if (c.mode === 'advance'){
+    /* ORIGINAL 44–56s: de pé nas quatro patas encarando a câmera e
+       AVANÇANDO pra cima do espectador, contorno RGB, warp arco-íris.
+       Não gira aqui — avança. */
+    standing = true; standClickUntil = 0; lieClickUntil = 0;
+    c.x = heroX(); c.y = heroY(); c.vx = 0; c.vy = 0;
+    c.angle = STAND_ANGLE; c.spin = 0; c.tilt = 0; c.tumbleSpeed = 0; // de frente, olhando pra você
+    c.size = c.baseSize = mainSize();
+    setForm('normal');
+    burst(c.x, c.y, 40, 300);
+  } else if (c.mode === 'lightcat'){
+    // GATO DE LUZ (vídeo da planta): formato do gato todo brilhante,
+    // sem textura — luz pura — batendo na tela inteira: cantos,
+    // embaixo, lados e investindo na frente da câmera
+    if (c.main) setForm('luz', c.trickDur + 0.4);
+    c.frontK = 0;
+    const diag = Math.random() < 0.5 ? 1 : -1;
+    c.vx = diag * Math.max(460, W * 1.25) * (0.85 + Math.random() * 0.3);
+    c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.max(600, H * 0.85) * (0.85 + Math.random() * 0.3);
+    c.spin = CW * 13.5; // luz gira MUITO rápido
+    burst(c.x, c.y, 44, 48);
+    flashes.push({ hue: 48, a: REDUCED ? 0.1 : 0.28 });
+  } else if (c.mode === 'lightball'){
+    // vira uma BOLA DE LUZ e sai ricocheteando em todos os cantos do celular
+    c.orbTrail = [];
+    const diag = Math.random() < 0.5 ? 1 : -1;
+    const spx = Math.max(430, W * 1.15), spy = Math.max(560, H * 0.95);
+    c.vx = diag * spx * (0.85 + Math.random() * 0.3);
+    c.vy = (Math.random() < 0.5 ? -1 : 1) * spy * (0.85 + Math.random() * 0.3);
+    c.spin = CW * 13.5;
+    burst(c.x, c.y, 46, 48);
+    flashes.push({ hue: 48, a: REDUCED ? 0.1 : 0.3 });
+  } else if (c.mode === 'demon'){
+    // a Ethel possuída: cresce, levita sobre o pentagrama e encara a câmera
+    c.prevVariant = c.variant;
+    c.vx = 0; c.vy = 0; c.spin = CW * 10.5;
+    pentaFlash = 1; shake = Math.max(shake, REDUCED ? 0 : 18);
+    flashes.push({ hue: 0, a: REDUCED ? 0.15 : 0.42 });
+    burst(heroX(), heroY() + mainSize() * 0.45, 90, 0);
+    if (navigator.vibrate) navigator.vibrate([70, 40, 160]);
+  }
+  if (fromPentagram && (c.mode === 'fly' || c.mode === 'fall')){
+    c.x = heroX() + (Math.random() - 0.5) * 40; c.y = heroY() + mainSize() * 0.3;
+    const aa = -Math.PI/2 + (Math.random() - 0.5) * 2.4, ss = 240 + Math.random() * 380;
+    c.vx = Math.cos(aa) * ss; c.vy = Math.sin(aa) * ss;
+  }
+}
+function heroTrick(mode){
+  // truque do protagonista sozinho: cara no vidro, porrada nos cantos,
+  // balão, zoom encarando, voo ricocheteando, quique no chão
+  const m = cats[0];
+  if (!madness || !dropOpen || !m || m.mode !== 'hero' || frozen) return false; // truque só depois do pancadão
+  if (divinoAt(audio.currentTime)) return false; // no zoom ela fica no centro, fonte do túnel
+  if (bwStrobeAt(audio.currentTime)) return false; // no estrobo ela roda no meio, invertida
+  if (musicNow - lastTrickAt < 2.2) return false;
+  lastTrickAt = musicNow;
+  assignMode(m, false, mode);
+  return true;
+}
+const BURST_MODES = ['fly','corner','fall','fly','balloon','corner','fly','fall','swarm','fly','corner','balloon','fly','fall'];
+function spawnBurst(){
+  // POUCAS vezes na faixa: MUITOS gatos saem do CORPO do principal,
+  // girando horário e pulando, com uma bola de luz batendo nos cantos
+  // junto; poucos segundos de pico e volta o gato sozinho
+  if (!madness || !dropOpen || cats.length > 1) return;
+  if (divinoAt(audio.currentTime) || bwStrobeAt(audio.currentTime)) return; // zoom/estrobo mandam na cena
+  peakCount++;
+  const m = cats[0];
+  const ox = m ? m.x : heroX(), oy = m ? m.y : heroY();
+  if (m){ m.punch = 1; m.spin = CW * Math.min(17, Math.abs(m.spin) + 3); }
+  for (let i = 0; i < BURST_CATS && cats.length < MAX_CATS; i++){
+    const size = mainSize() * (0.24 + Math.random() * 0.34);
+    const c = makeCat(ox, oy, size, false); // nasce dentro dele
+    c.life = BURST_LIFE + Math.random() * 0.7;
+    c.spawnDelay = i * 0.045;               // sai um atrás do outro, do corpo
+    setVariant(c, pickVariant());
+    assignMode(c, false, BURST_MODES[i % BURST_MODES.length]);
+    // explosão radial a partir do corpo, pra cima e pros lados
+    const a = -Math.PI / 2 + (i / BURST_CATS - 0.5) * 2.6 + (Math.random() - 0.5) * 0.5;
+    const sp = 300 + Math.random() * 430;
+    if (c.mode === 'fly' || c.mode === 'fall' || c.mode === 'balloon'){
+      c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp;
+    }
+    if (c.mode === 'swarm'){ c.x = ox; c.y = oy; c.baseSize = size; c.size = size; }
+    cats.push(c);
+  }
+  // a bolinha de luz batendo em todos os lados, junto com o enxame
+  if (cats.length < MAX_CATS){
+    const orb = makeCat(ox, oy, mainSize() * 0.3, false);
+    orb.life = BURST_LIFE + 0.4; orb.spawnDelay = 0.1;
+    setVariant(orb, 3);
+    assignMode(orb, false, 'lightball');
+    cats.push(orb);
+  }
+  burst(ox, oy, 90);
+  rings.push({ x: ox, y: oy, r: 16, vr: 520, life: 1, hue: roomHue, w: 6, flat: 0.8 });
+}
+function standUp(){
+  // DE PEZINHO NAS QUATRO PATAS SÓ NO INÍCIO (rodada 11): depois que
+  // a performance começa, nunca mais — ela roda sem parar.
+  const m = cats[0];
+  if (madness && audio.currentTime >= 5.99) { standing = false; standClickUntil = 0; return; }
+  if (standing) return;
+  standing = true; lieClickUntil = 0; poseCount++;
+  if (m){ m.angle = nearestStand(m.angle); m.spin = 0; } // de pé DE FRENTE, olhando pra ele, parado
+  glitchSlices(220);
+  if (navigator.vibrate) navigator.vibrate(14);
+}
+function lieDown(){
+  if (!poseStanding()) return;
+  standing = false; standClickUntil = 0; lieClickUntil = 0;
+  glitchSlices(180);
+}
+function heroForce(mode){
+  // forma marcada na faixa: corte seco de volta pro palco e entra nela,
+  // mesmo se estava no meio de outro truque (é assim nos vídeos)
+  const m = cats[0];
+  if (!madness || !dropOpen || !m) return false;
+  if (mode === 'demon') setForm('normal');
+  m.mode = 'hero'; m.phase = ''; m.x = heroX(); m.y = heroY();
+  m.size = m.baseSize = mainSize(); m.orbK = 0; m.orbTrail = [];
+  m.tumble = 0; m.tumbleSpeed = 0; m.tilt = 0; m.squashX = 0; m.squashY = 0;
+  standing = false; standClickUntil = 0;
+  glitchSlices(240);
+  lastTrickAt = musicNow;
+  assignMode(m, false, mode);
+  return true;
+}
+function spawnSwarm(ox, oy){
+  // PICO DE ENXAME (vídeo do museu): da bolinha de luz explodem
+  // silhuetas pretas DELA MESMA — o modelo dela em preto puro —
+  // enchendo a tela por ~2s, e somem
+  if (!madness) return;
+  for (let i = 0; i < 18 && cats.length < MAX_CATS + 14; i++){
+    const size = mainSize() * (0.40 + Math.random() * 0.34);
+    const c = makeCat(ox, oy, size, false);
+    c.silhouette = true;
+    if (c.mesh) c.mesh.material = silhouetteMat;
+    c.life = 2.0 + Math.random() * 0.5;
+    c.spawnDelay = i * 0.025;
+    assignMode(c, false, i % 4 === 3 ? 'corner' : 'fly');
+    const a = (i / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+    const sp = 320 + Math.random() * 520;
+    if (c.mode === 'fly'){ c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp - 110; }
+    c.spin = CW * (9 + Math.random() * 6);
+    cats.push(c);
+  }
+  burst(ox, oy, 50, 265);
+  rings.push({ x: ox, y: oy, r: 14, vr: 560, life: 1, hue: 265, w: 6, flat: 0.85 });
+  shake = Math.max(shake, REDUCED ? 0 : 10);
+}
+function spawnKaleidoscope(dur){
+  /* CALEIDOSCÓPIO/MANDALA do original: gatos espelhados girando em
+     volta dela por poucos segundos, pico breve. */
+  if (!madness || !dropOpen) return;
+  clearExtras();
+  const N = 12;
+  for (let i = 0; i < N && cats.length < MAX_CATS + 8; i++){
+    const c = makeCat(heroX(), heroY(), mainSize() * 0.52, false);
+    c.mode = 'kaleido'; c.phase = ''; c.modeT = 0;
+    c.life = dur || 4.6; c.spawnDelay = i * 0.03;
+    c.kaleidoA = (i / N) * Math.PI * 2;
+    c.mirror = i % 2 ? -1 : 1;                 // espelhados alternando
+    c.spin = CW * (7.5 + (i % 3) * 1.6) * (i % 2 ? -1 : 1);
+    setVariant(c, i % HUES.length);
+    cats.push(c);
+  }
+  burst(heroX(), heroY(), 70, 300);
+  rings.push({ x: heroX(), y: heroY(), r: 16, vr: 540, life: 1, hue: 300, w: 6, flat: 0.9 });
+  shake = Math.max(shake, REDUCED ? 0 : 10);
+}
+function spawnDivinoCat(birthT){
+  /* INFINITY ZOOM DE SKINS (rodada 16, aos 56s na batida): sem fogo no meio,
+     sem imagens laterais — só ela vindo pra tela muito rápido, cada
+     vez com uma SKIN diferente alternando (nunca a mesma seguida):
+     esqueleto/wireframe, branca, verde, olho de diabo, roxo neon,
+     vermelha, galáxia, azul, dourada, natural. Nasce pequenininha
+     onde ela está, cresce, toma a tela e some pra próxima entrar. */
+  if (!madness || cats.length >= MAX_CATS + 12) return null;
+  const c = makeCat(heroX(), heroY(), 12, false);
+  c.mode = 'divino'; c.phase = ''; c.modeT = 0;
+  c.life = Infinity;              // quem encerra é o próprio voo (some na câmera)
+  c.divinoDur = REDUCED ? 1.2 : DIVINO_DUR; // reduced: voo de 3 beats, lançamento a cada beat
+  c.divinoN = divinoCount++;
+  c.divinoBirth = birthT !== undefined ? birthT : audio.currentTime; // nascimento no relógio da faixa
+  c.divinoAngle0 = FRONT_ANGLE + (c.divinoN % 8) * (Math.PI / 4); // cada um entra num ângulo do giro
+  c.angle = c.divinoAngle0;
+  c.spin = CW * 14.0;             // girando horário muito mais rápido no voo de 1 beat
+  c.tilt = 0; c.tumbleSpeed = 0;
+  c.skin = SKIN_ORDER[c.divinoN % SKIN_ORDER.length]; // alterna sempre, sem repetir seguida
+  if (c.mesh && skinMats && skinMats[c.skin]) c.mesh.material = skinMats[c.skin];
+  cats.push(c);
+  return c;
+}
+function startDivino(){
+  // aos 56,0s (beat 125) o Infinity Zoom abre: limpa o pico anterior pra
+  // leitura ser limpa, ela volta pro centro como fonte do túnel e
+  // a enxurrada começa no mesmo instante (spawn no loop, relógio
+  // da faixa, a cada DIVINO_INTERVAL)
+  clearExtras();
+  colorGlitch = null; clearColorGlitchVisual(); // fundo limpo desde o 1º gato (a paradinha de 55,9s não vaza pra cá)
+  nextDivinoSpawnAt = DIVINO_START;
+  const m = cats[0];
+  if (m){
+    m.mode = 'hero'; m.phase = ''; m.x = heroX(); m.y = heroY();
+    m.size = m.baseSize = mainSize(); m.tilt = 0; m.tumble = 0;
+    m.spin = CW * Math.max(11.5, Math.abs(m.spin)); m.punch = Math.max(m.punch, 0.8);
+  }
+  shake = Math.max(shake, REDUCED ? 0 : 9); // sem fogo/anel: só as skins vindo
+  if (navigator.vibrate) navigator.vibrate(36);
+}
+function spawnSecondLightCat(){
+  // DOIS GATOS DE LUZ (vídeo da loja): um flutuando e girando em volta
+  // do outro, os dois emissivos, por poucos segundos
+  if (!madness || !dropOpen || cats.length > 3) return;
+  const c = makeCat(heroX() + mainSize() * 0.66, heroY() - mainSize() * 0.5,
+    mainSize() * 0.62, false);
+  c.lightForm = true;
+  if (c.mesh) c.mesh.material = lightMat;
+  c.life = 5.4;
+  assignMode(c, false, 'orbit');
+  c.spin = CW * 13.0; // gato de luz gira muito rápido
+  cats.push(c);
+  burst(c.x, c.y, 36, 48);
+}
+function spawnParticle(x, y, hue){
+  particles.push({
+    x, y, vx: (Math.random()-0.5) * 300, vy: -40 - Math.random() * 300,
+    life: 1, decay: 0.35 + Math.random() * 0.75,
+    r: 0.8 + Math.random() * 2.2, hue: hue !== undefined ? hue : (Math.random() < 0.7 ? 8 : 45)
+  });
+  if (particles.length > 260) particles.splice(0, particles.length - 260);
+}
+function burst(x, y, n, hue){
+  for (let i = 0; i < n; i++) spawnParticle(x, y, hue);
+}
+
+/* ============================================================
+   MÚSICA EXATA + LINHA DO TEMPO MEDIDA NA FAIXA
+   Faixa do Rodrigo: "(Reupload) HEAVY FLASH WARNING OIIAOIIA
+   Extended HIGH QUALITY" — 210,81s, BPM medido 150,0 (beat 0,4s,
+   grade ancorada em 6,00s). assets/oiia.m4a é recompressão AAC
+   192k do MP3 dele, mesma duração/tempos; original intacto.
+   Seções e paradinhas medidas por análise (energia/silêncio):
+     0,20 chant · 1,70–3,04 SILÊNCIO · 3,04 chant ·
+     5,03–5,99 SILÊNCIO · 5,99 DROP · frases de 12,8s com
+     quebras em 31,05 / 56,65 / 68,85 / 95,05 / 133,50 / 145,70 ·
+     159,60 breakdown · 170,75–171,70 SILÊNCIO · chant ·
+     173,19–174,54 SILÊNCIO · chant · 176,53–176,78 SILÊNCIO ·
+     176,78 DROP 2 · quebra 188,55 · 204,28–205,23 SILÊNCIO ·
+     chant outro · 206,72–208,07 SILÊNCIO · chant final.
+   Nas paradinhas (silêncio ou quebra) TODOS os gatos congelam
+   no meio do giro; quando volta, explosão junto.
+   ============================================================ */
+const TRACK_SRC = window.ASSET_MAP['assets/oiia.m4a'];
+const TRACK_DUR = 210.81;
+const BEAT = 0.4, BEAT0 = 6.0;               // grade de beats do drop
+const FREEZES = [                             // paradinhas: [início, fim]
+  // medidas na faixa dele (RMS): a fala para e o gato para junto —
+  // inclusive a que o Rodrigo apontou perto dos 2:06 do vídeo, que
+  // na faixa dele cai em 132,60–134,00s
+  [1.71, 3.04], [5.05, 5.99], // silêncios medidos do começo (rodada 14)
+  [30.20, 31.55], [55.90, 57.25], [68.85, 69.60],
+  [94.00, 95.55], [132.60, 134.00], [145.70, 146.40],
+  [170.75, 171.70], [173.19, 174.54], [176.53, 176.78],
+  [188.30, 189.05], [204.28, 205.23], [206.72, 208.07]
+];
+const SECTIONS = [ // [início, nome, intensidade]
+  [0.00, 'invocacao', 0.30], [3.04, 'invocacao2', 0.50],
+  [5.99, 'drop', 1.00], [108.40, 'drop-alto', 1.15],
+  [159.60, 'breakdown', 0.45], [171.70, 'invocacao', 0.35],
+  [174.54, 'invocacao2', 0.55], [176.78, 'drop2', 1.10],
+  [202.40, 'descida', 0.60], [205.23, 'outro', 0.30],
+  [208.07, 'outro', 0.35]
+];
+const CHANT_TIMES = [ // sílabas medidas do canto nas partes quietas
+  [0.20,'OO'],[0.60,'EE'],[1.43,'AA'],[3.04,'OO'],[3.57,'EE'],[4.68,'AA'], // onsets medidos (rodada 14)
+  [172.09,'OO'],[172.39,'EE'],[172.93,'AA'],[175.06,'OO'],[175.47,'EE'],[176.17,'AA'],
+  [205.62,'OO'],[205.93,'EE'],[206.46,'AA'],[208.60,'OO'],[209.00,'EE'],[209.70,'AA']
+];
+const DROP_TIMES = [5.99, 176.78];
+// únicos momentos de MUITO gato: os dois drops + três viradas de frase.
+// 5 picos de ~5s em 210,81s = o resto da faixa é o gato sozinho.
+const PEAK_TIMES = [5.99, 44.40, 82.80, 121.20, 176.78];
+const PHRASE0 = 6.0, PHRASE = 12.8;           // frases de 8 compassos
+
+const audio = new Audio();
+audio.src = TRACK_SRC;
+audio.preload = 'auto';
+audio.loop = false; // rodada 10: sem loop — acaba, gato some, quadros + obrigado
+let paused = false, evIndex = 0, lastTrackT = 0, beatIndex = -1, phraseIndex = -1;
+const syncStats = { events: 0, maxDev: 0, sumDev: 0 };
+const EVENTS = [];
+(function buildEvents(){
+  for (const [t, s] of CHANT_TIMES) EVENTS.push({ t, type: 'syllable', s });
+  for (const t of DROP_TIMES) EVENTS.push({ t, type: 'drop' });
+  for (const t of PEAK_TIMES) EVENTS.push({ t, type: 'peak' });
+  for (const [a, b] of FREEZES){
+    EVENTS.push({ t: a, type: 'freezeStart' });
+    EVENTS.push({ t: b, type: 'freezeEnd' });
+  }
+  for (const [t, name, inten] of SECTIONS) EVENTS.push({ t, type: 'section', name, inten });
+  // RODADA 6: as FORMAS dos dois vídeos nos tempos reais da faixa —
+  // wireframe neon, gato de luz, bola de luz (gato some) que explode
+  // em enxame e volta gato de luz, dois gatos de luz, possuída e a
+  // explosão final. Tempos escolhidos longe dos picos de muitos gatos.
+  EVENTS.push({ t: 12.40, type: 'form', name: 'wire', dur: 5.2 });   // sala neon
+  EVENTS.push({ t: 25.60, type: 'trick', mode: 'lightcat' });       // gato de luz batendo na tela
+  EVENTS.push({ t: 36.80, type: 'trick', mode: 'lightball' });       // só a bolinha
+  EVENTS.push({ t: 65.20, type: 'trick', mode: 'lightball' }); // rodada 16: saiu de dentro do Infinity Zoom (56–64s), logo depois dele e no beat
+  EVENTS.push({ t: 70.00, type: 'trick', mode: 'lightcat' });
+  EVENTS.push({ t: 89.60, type: 'form', name: 'wire', dur: 5.2 });
+  EVENTS.push({ t: 76.40, type: 'form', name: 'galaxia', dur: 6.4 }); // galáxia brilhando
+  EVENTS.push({ t: 147.20, type: 'form', name: 'galaxia', dur: 6.4 });
+  EVENTS.push({ t: 100.80, type: 'trick', mode: 'lightball' });
+  EVENTS.push({ t: 108.40, type: 'trick', mode: 'demon' });          // possuída no drop alto
+  EVENTS.push({ t: 114.00, type: 'duoluz', dur: 5.6 });              // dois gatos de luz
+  EVENTS.push({ t: 128.00, type: 'form', name: 'wire', dur: 4.6 });
+  EVENTS.push({ t: 134.00, type: 'trick', mode: 'lightcat' }); // volta da paradinha já em luz
+  EVENTS.push({ t: 140.80, type: 'trick', mode: 'lightball' });
+  EVENTS.push({ t: 183.00, type: 'form', name: 'wire', dur: 4.8 });  // drop 2 neon
+  EVENTS.push({ t: 189.10, type: 'trick', mode: 'demon' });          // possuída no drop 2
+  EVENTS.push({ t: 195.60, type: 'trick', mode: 'lightball' });
+  EVENTS.push({ t: 12.40, type: 'expand', dur: 5.2 });               // cena abre pra tela cheia
+  EVENTS.push({ t: 95.60, type: 'kaleido', dur: 4.6 });              // mandala de gatos espelhados
+  EVENTS.push({ t: DIVINO_START, type: 'divino' });                  // RODADA 16: Infinity Zoom aos 56s, no beat
+  EVENTS.push({ t: BW_STROBE_START, type: 'bwstrobe' });             // RODADA 13: estrobo branco/preto no drop alto
+  EVENTS.push({ t: 199.00, type: 'advance', dur: 3.4 });             // de pé avançando pra câmera, warp arco-íris
+  EVENTS.push({ t: 210.30, type: 'explosion' });                     // explosão e corte
+  EVENTS.sort((x, y) => x.t - y.t);
+})();
+function sectionAt(t){
+  let cur = SECTIONS[0];
+  for (const s of SECTIONS){ if (t >= s[0]) cur = s; else break; }
+  return cur;
+}
+function inFreeze(t){
+  for (const [a, b] of FREEZES) if (t >= a && t < b) return true;
+  return false;
+}
+function applyEvent(ev, trackT){
+  syncStats.events++;
+  const dev = Math.max(0, trackT - ev.t);
+  syncStats.sumDev += dev; if (dev > syncStats.maxDev) syncStats.maxDev = dev;
+  if (ev.type === 'syllable'){
+    lightPulse = 1; // a luz do museu respira junto com o canto
+    const ip = introPhaseAt(trackT);
+    if (ip){ // começo do original: deitada girando devagarzinho, proporcional
+      standing = false; standClickUntil = 0; lieClickUntil = 0;
+      if (cats[0]){ cats[0].spin = ip.spin; cats[0].punch = Math.max(cats[0].punch, 0.18); }
+    } else if (isRespiro(trackT)){
+      standing = false;
+      if (cats[0]) cats[0].spin = CW * Math.PI * 2 * 0.5;
+    } else {
+      lieDown(); // sílaba = corte seco pro deitado girando
+      if (cats[0]){
+        cats[0].punch = Math.max(cats[0].punch, 0.55);
+        cats[0].spin = CW * Math.max(11.5, Math.abs(cats[0].spin));
+      }
+    }
+  } else if (ev.type === 'drop'){
+    lieDown();
+    pastelUntil = musicNow + 6.4; // fundo pastel ciclando do original, logo no drop
+    openPentagram(); // SÓ AGORA, no pancadão, o pentagrama abre
+    explode(1);
+    if (cats[0]) setVariant(cats[0], pickVariant()); // anomalia troca de cor
+  } else if (ev.type === 'peak'){
+    if (divinoAt(trackT)) return; // no Infinity Zoom só as skins, nada lateral
+    spawnBurst();
+    if (DROP_TIMES.indexOf(ev.t) < 0) explode(0.8);
+  } else if (ev.type === 'freezeStart'){
+    if (ev.t < 5.99){
+      /* PARADAS DO COMEÇO (original): corte seco pra de pé nas quatro
+         patas, totalmente imóvel encarando a câmera, no silêncio. */
+      standing = true; standClickUntil = 0; lieClickUntil = 0; poseCount++;
+      if (cats[0]){ cats[0].angle = STAND_ANGLE; cats[0].spin = 0; cats[0].punch = 0; } // parada DE FRENTE
+    } else {
+      /* Depois do drop NUNCA para (rodada 11): silêncio é empurrão + negativo. */
+      if (cats[0]){ cats[0].spin = CW * Math.max(Math.abs(cats[0].spin), 11.5);
+        cats[0].punch = Math.max(cats[0].punch, 0.6); }
+      fireColorGlitch();
+    }
+  } else if (ev.type === 'freezeEnd'){
+    const big = DROP_TIMES.some(d => Math.abs(d - ev.t) < 0.05);
+    if (ev.t <= 5.99 && !big){
+      // fim do silêncio = a voz voltou (3,04s): o giro entra JUNTO
+      // com ela, na velocidade da fase — sem atraso (rodada 14)
+      const ip = introPhaseAt(ev.t + 0.001);
+      if (ip){ standing = ip.standing;
+        if (cats[0]){ cats[0].spin = ip.spin; if (ip.angle !== undefined) cats[0].angle = ip.angle; } }
+    } else if (!big && ev.t < 170){
+      if (cats[0]) cats[0].spin = CW * Math.max(Math.abs(cats[0].spin), 12.5);
+      if (!divinoAt(ev.t)) explode(0.55); // volta do silêncio = tranco; no zoom (57,25s) sem flash tampando as skins
+    } else if (cats[0] && !isRespiro(ev.t))
+      cats[0].spin = CW * Math.max(Math.abs(cats[0].spin), 12.5);
+  } else if (ev.type === 'trick'){
+    heroForce(ev.mode); // forma marcada: corte seco e entra nela
+  } else if (ev.type === 'form'){
+    setForm(ev.name, ev.dur);
+    if (ev.name === 'luz' && cats[0]) cats[0].spin = CW * 13.5; // luz gira muito rápido
+  } else if (ev.type === 'duoluz'){
+    spawnSecondLightCat();
+    heroForce('lightcat'); // ela em luz batendo na tela + a outra orbitando
+  } else if (ev.type === 'expand'){
+    expandUntil = musicNow + (ev.dur || 5); // a cena "abre" pra tela cheia
+    glitchSlices(320);
+  } else if (ev.type === 'kaleido'){
+    spawnKaleidoscope(ev.dur || 4.6);
+  } else if (ev.type === 'divino'){
+    startDivino(); // 56,0s: abre o Infinity Zoom (enxurrada na batida, no loop)
+  } else if (ev.type === 'bwstrobe'){
+    // 106,4s: a tela vira estrobo branco/preto (7,6s) com ela rodando no
+    // meio invertida — negativo colorido e gatos extras saem de cena
+    colorGlitch = null; clearColorGlitchVisual(); clearExtras();
+    shake = Math.max(shake, REDUCED ? 0 : 14);
+    if (navigator.vibrate) navigator.vibrate([50, 30, 90]);
+  } else if (ev.type === 'advance'){
+    heroForce('advance');
+  } else if (ev.type === 'explosion'){
+    // fim da faixa (vídeo da loja): explosão laranja, música corta,
+    // gato some — e o loop volta pro canto quieto
+    explosionK = 1;
+    setForm('gone', 9999);
+    standing = false; standClickUntil = 0;
+    shake = Math.max(shake, REDUCED ? 0 : 26);
+    flashes.push({ hue: 28, a: REDUCED ? 0.3 : 0.75 });
+    burst(heroX(), heroY(), 130, 30);
+    if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
+  } else if (ev.type === 'section'){
+    section = ev.name; intensityTarget = ev.inten;
+    if (ev.name === 'invocacao' || ev.name === 'outro'){
+      // canto esparso de novo: gato sozinho, cor natural, forma normal,
+      // galeria clara de volta e pentagrama fechado (só no pancadão)
+      clearExtras();
+      setForm('normal');
+      if (ev.t > 100){ dropOpen = false; pentaScale = 0; pentaGlow = 0; }
+      if (cats[0]){ setVariant(cats[0], 0); if (cats[0].mode !== 'hero') startReturn(cats[0]); }
+    }
+    if (ev.name === 'breakdown'){
+      clearExtras();
+      setForm('normal');
+      heroTrick('balloon'); // flutua devagar no escuro
+    }
+  }
+}
+function energyAt(t){
+  /* RODADA 11 — velocidade do giro amarrada à energia da faixa.
+     NUNCA devagar e NUNCA parada durante a performance: o piso já é
+     rápido (~1,4 volta/s no canto) e sobe com beat/drop/frase até
+     ~2,8 voltas/s no pancadão alto. Silêncio da faixa não trava nada. */
+  const ip = introPhaseAt(t);
+  if (ip) return Math.abs(ip.spin);          // começo: devagarzinho ou parada
+  if (isRespiro(t)) return Math.PI * 2 * 0.5; // respiro final devagar
+  const sec = sectionAt(t)[1];
+  let base = sec === 'drop-alto' ? 15.5 :
+             sec === 'drop2' ? 14.5 :
+             sec === 'drop' ? 13.0 :
+             sec === 'descida' ? 11.5 :
+             sec === 'invocacao2' ? 10.0 :
+             sec === 'breakdown' ? 9.5 : 9.0; // invocacao2/outro pós-drop: ainda rápido
+  if (dropOpen && t >= BEAT0){
+    const beatPhase = ((t - BEAT0) % BEAT) / BEAT;      // pulso de cada beat
+    base += 2.4 * Math.exp(-beatPhase * 3.2);
+    const phrasePhase = ((t - PHRASE0) % PHRASE) / PHRASE;
+    if (phrasePhase > 0.82) base += 2.2 * (phrasePhase - 0.82) / 0.18; // fim de frase acelera
+    const barPhase = ((t - BEAT0) % 6.4) / 6.4;         // frase do canto agitada
+    if (barPhase < 0.75) base += 1.1;
+  }
+  for (const [ct] of CHANT_TIMES)                        // sílaba do canto = tranco
+    if (t >= ct && t < ct + 0.5) base += 2.6 * (1 - (t - ct) / 0.5);
+  if (form === 'luz' || form === 'roxa' || form === 'galaxia' || form === 'wire')
+    base = Math.max(base, 13.5);                          // acesa/esqueleto: rodando, sem trava
+  return base;
+}
+function finishTrack(){
+  // FINAL (rodada 10): sem loop. Gato SOME, ficam só os quadrinhos
+  // e "obrigado" embaixo de onde ela estava.
+  madness = false; startPhase = 'fim'; fimAt = performance.now();
+  clearExtras(); dropOpen = false; pentaScale = 0; pentaGlow = 0;
+  setForm('gone', 9999); explosionK = 0; colorGlitch = null; clearColorGlitchVisual();
+  try { audio.pause(); } catch (e) {}
+}
+audio.addEventListener('ended', finishTrack);
+function dispatchEvents(trackT){
+  if (trackT < lastTrackT - 1){ // loop da faixa: volta pro comecinho, gato sozinho
+    // processa o que faltava até o fim (a explosão final nunca se perde,
+    // mesmo se um frame lento pular a janela dela)
+    while (evIndex < EVENTS.length){ applyEvent(EVENTS[evIndex], EVENTS[evIndex].t); evIndex++; }
+    evIndex = 0; beatIndex = -1; phraseIndex = 0; peakCount = 0;
+    dropOpen = false; pentaScale = 0; pentaGlow = 0; // loop: sem pentagrama até o próximo pancadão
+    standing = true; standClickUntil = 0; // loop recomeça de pé quietinho, igual à abertura
+    if (madness){
+      clearExtras();
+      setForm('normal'); // depois da explosão, ele volta quieto
+      if (cats[0]){ setVariant(cats[0], 0); if (cats[0].mode !== 'hero') startReturn(cats[0]); }
+    }
+  }
+  lastTrackT = trackT;
+  while (evIndex < EVENTS.length && EVENTS[evIndex].t <= trackT){
+    applyEvent(EVENTS[evIndex], trackT); evIndex++;
+  }
+  // beats do drop (flash/pulso/sílaba) na grade medida; se um frame
+  // atrasar, processa os beats perdidos em sequência pra alternância
+  // de pose e os truques não pularem nenhum compasso
+  const sec = sectionAt(trackT);
+  const inDrop = sec[1].indexOf('drop') === 0;
+  if (inDrop && trackT >= BEAT0){
+    const bi = Math.floor((trackT - BEAT0) / BEAT);
+    if (bi !== beatIndex){
+      const from = Math.max(beatIndex + 1, bi - 63);
+      for (let b = from; b <= bi; b++) onBeat(b, trackT);
+      beatIndex = bi;
+    }
+    const pi = Math.floor((trackT - PHRASE0) / PHRASE);
+    if (pi !== phraseIndex && trackT > PHRASE0 + 0.1){
+      phraseIndex = pi; onPhrase(pi);
+    }
+  }
+}
+function clearColorGlitchVisual(){
+  bgC.style.filter = ''; glC.style.filter = '';
+  if (tintEl){ tintEl.style.opacity = '0'; tintEl.style.background = 'transparent'; }
+}
+function applyColorGlitchVisual(){
+  /* NEGATIVO COLORIDO DE VERDADE (rodada 12): filtro CSS nos canvases
+     empilhados da cena (fundo+quadros no #bg, gatinha 3D no #gl) —
+     NÃO depende do ctx.filter que o Safari ignorava. O tint em
+     multiply tinge o negativo na cor: fundo escuro da cor, quadros e
+     gatinha invertidos e legíveis, tudo proporcional junto. */
+  if (!colorGlitch){ clearColorGlitchVisual(); return; }
+  if (colorGlitch.mode === 'negativo' && !REDUCED){
+    const f = 'invert(1) saturate(3.2) contrast(1.16)';
+    bgC.style.filter = f; glC.style.filter = f;
+    tintEl.style.background = colorGlitch.color;
+    tintEl.style.mixBlendMode = 'multiply'; // fundo escuro da cor, quadros/gatinha invertidos na cor
+    tintEl.style.opacity = '0.96';
+  } else { // flashzinho sólido de cor cheia
+    bgC.style.filter = ''; glC.style.filter = '';
+    tintEl.style.background = colorGlitch.color;
+    tintEl.style.mixBlendMode = 'normal';
+    tintEl.style.opacity = REDUCED ? '0.34' : '0.92';
+  }
+}
+function fireColorGlitch(forceMode, forceColor, holdMs){
+  /* Cicla negativo vermelho→azul→amarelo→roxo (contadores próprios,
+     sem travar paridade), cada um SEGURADO 380ms pra ver o quadro
+     invertido, alternando com flashzinho sólido de outra cor. */
+  const now = performance.now();
+  if (!forceMode && now < nextGlitchAt) return colorGlitch; // segura o atual
+  if (madness && audio.currentTime < 5.99 && !forceMode) return null; // começo limpo
+  if (!forceMode && bwStrobeAt(audio.currentTime)) return null; // estrobo é branco/preto puro
+  if (!forceMode && divinoAt(audio.currentTime)) return null; // zoom: só as skins, sem flash tampando
+  const mode = forceMode || (colorGlitchIdx++ % 2 === 0 ? 'negativo' : 'flash');
+  const color = forceColor || (mode === 'negativo'
+    ? COLOR_GLITCH[negIdx++ % COLOR_GLITCH.length]
+    : COLOR_GLITCH[(flashIdx++ + 1) % COLOR_GLITCH.length]);
+  const dur = holdMs || (REDUCED ? 220 : mode === 'negativo' ? 440 : 140);
+  colorGlitch = { color, mode, until: now + dur };
+  nextGlitchAt = now + dur + (mode === 'negativo' ? 260 : 180);
+  rgbK = Math.max(rgbK, 0.8);
+  applyColorGlitchVisual();
+  return colorGlitch;
+}
+function onBeat(bi, trackT){
+  beatPulse = 1; // sem paradas: beat é empurrão, nunca trava
+  // INFINITY ZOOM: spawn contínuo no loop, a cada quarto de beat
+  // (0,10s) a partir dos 56,0s — enxurrada exatamente na batida.
+  // NEGATIVO COLORIDO ⇄ FLASH DE COR CHEIA a cada beat do pancadão
+  if (!REDUCED) fireColorGlitch();
+  else if (bi % 8 === 0) fireColorGlitch();
+  const bar = bi % 4 === 0;
+  if (!divinoAt(audio.currentTime)) flashes.push({ hue: (roomHue + bi * 47) % 360, a: (bar ? 0.13 : 0.07) * (REDUCED ? 0.4 : 1) });
+  if (cats[0]) cats[0].punch = Math.max(cats[0].punch, bar ? 0.8 : 0.5);
+  // a anomalia troca de cor no compasso, igual ao museu
+  if (cats[0] && bi % 8 === 0) setVariant(cats[0], pickVariant());
+  for (const c of cats){
+    if (!c.main && Math.random() < 0.10) setVariant(c, pickVariant());
+  }
+  if (bi % 8 === 7 && Math.random() < 0.5) glitchUntil = musicNow + 0.13; // virada/glitch
+  if (bar) rgbK = Math.max(rgbK, 0.65); // aberração RGB pulsa no compasso
+  // alternância deitado ⇄ de pé nas quatro patas conforme a batida:
+  // a cada ~3,2s ele glitcha pra de pé por 2 beats, se estiver no palco
+  // pose é da REGRA DO GIRO (voz gira / só batida para de pé), não do beat
+  // truques DELE no beat: cara no vidro e porrada no canto, alternando
+  if (bi % 16 === 8) heroTrick('corner');
+  if (bi % 16 === 4) heroTrick('corner');
+}
+const PHRASE_TRICKS = ['fly','corner','lightcat','balloon','zoom','fall','corner','lightcat'];
+function onPhrase(pi){
+  // fim de frase: acelera e troca o truque, sem parar nunca
+  // a cor da sala agora é do strobe (troca a cada 0,3–1s no pancadão)
+  hueShiftGlobal = (hueShiftGlobal + 0.17) % 1;   // ele troca de cor junto
+  fireColorGlitch();
+  // cada frase muda o truque do protagonista — sem spawnar ninguém
+  heroTrick(PHRASE_TRICKS[pi % PHRASE_TRICKS.length]);
+  shake = Math.max(shake, REDUCED ? 0 : 9);
+}
+function explode(power){
+  pentaFlash = Math.max(pentaFlash, Math.min(1, power)); // pentagrama explode de brilho
+  shake = Math.max(shake, REDUCED ? 0 : 22 * power);
+  flashes.push({ hue: 0, a: 0.5 * power * (REDUCED ? 0.4 : 1) });
+  const m = cats[0];
+  if (m){ m.punch = Math.max(m.punch, 0.8 * power); m.spin = CW * Math.min(18, Math.abs(m.spin) + 2.2 * power); }
+  for (const c of cats){ // só empurra quem já está no pico; nunca spawna
+    if (c.main) continue;
+    const dx = c.x - heroX(), dy = c.y - heroY(), d = Math.hypot(dx, dy) || 1;
+    c.vx += (dx / d) * 320 * power; c.vy += (dy / d) * 320 * power - 140 * power;
+    c.spin = CW * (Math.abs(c.spin) + Math.random() * 3 * power); // explosão acelera o horário
+    c.punch = Math.max(c.punch, 0.7 * power);
+  }
+  burst(heroX(), heroY() + mainSize() * 0.4, Math.round(70 * power));
+  if (navigator.vibrate) navigator.vibrate(power >= 1 ? [60, 40, 120] : 45);
+}
+/* ---------- invocação / reset (dois cliques zeram) ---------- */
+/* ---------- invocação / reset (dois cliques zeram) ---------- */
+function openPentagram(){
+  // o pancadão chegou: o pentagrama de LED ACENDE no chão embaixo
+  // dela — desenhado na hora, neon vermelho com runas ao redor
+  if (dropOpen) return;
+  dropOpen = true;
+  pentaScale = 0.01; pentaFlash = 1;
+  const cx = heroX(), cy = heroY() + mainSize() * 0.48;
+  rings.push({ x: cx, y: cy, r: 20, vr: 620,
+    life: 1, hue: 0, w: 7, flat: 0.34 }); // onda de choque no piso
+  shake = Math.max(shake, REDUCED ? 0 : 16);
+  burst(cx, cy, REDUCED ? 18 : 60, 0);       // faíscas vermelhas do LED
+  fireColorGlitch();
+  if (navigator.vibrate) navigator.vibrate([60, 30, 130]);
+}
+function invoke(){
+  // ela VOLTA do preto PARADA na mesma posição, de pé de frente
+  // olhando pra ele, música do começo — e NÃO gira enquanto não
+  // entra a primeira voz (0,20s); aí gira JUNTO, bem rapidinho.
+  // NENHUM pentagrama aqui — o LED
+  // só acende no pancadão (5,99s).
+  madness = true; paused = false;
+  startPhase = 'oiia'; clickCount = 0; clickRise = 0;
+  section = 'invocacao'; intensityTarget = 0.30;
+  evIndex = 0; beatIndex = -1; phraseIndex = 0; lastTrackT = 0;
+  peakCount = 0; lastTrickAt = -99; roomHue = 0; hueShiftGlobal = 0;
+  divinoCount = 0; nextDivinoSpawnAt = DIVINO_START; strobeCat = null;
+  dropOpen = false; pentaScale = 0; pentaGlow = 0; pentaFlash = 0; darkK = 0;
+  standing = true; standClickUntil = 0; lieClickUntil = 0; explosionK = 0;
+  introVignette = 0; pastelUntil = 0; expandUntil = 0; expandK = 0;
+  colorGlitch = null; nextGlitchAt = 0; clearColorGlitchVisual();
+  setForm('normal');
+  lightPulse = 1; // o foco de luz acende nela
+  clearExtras(); // sozinha, igual ao videozinho
+  const m = cats[0];
+  m.x = heroX(); m.y = heroY(); m.baseSize = m.size = mainSize();
+  m.mode = 'hero'; m.phase = ''; m.tilt = 0; m.tumble = 0;
+  m.angle = STAND_ANGLE; // volta PARADA na mesma posição, de frente olhando pra ele
+  setVariant(m, 0);
+  m.spin = 0; m.punch = 0; m.squashX = 0; m.squashY = 0;
+  m.size = mainSize() * 1.38; // JUMPSCARE: volta grande e PARADA encarando; assenta antes do "ah" e só aí gira devagarzinho
+  shake = Math.max(shake, REDUCED ? 0 : 20);
+  burst(heroX(), heroY() + mainSize() * 0.48, 34, 44); // poeira dourada no feixe
+  audio.muted = false;
+  audio.currentTime = 0;
+  const p = audio.play();
+  if (p && p.catch) p.catch(() => {});
+  if (navigator.vibrate) navigator.vibrate(24);
+}
+function stopTrack(){
+  paused = false;
+  try { audio.pause(); audio.currentTime = 0; audio.muted = false; } catch (e) {}
+}
+
+/* ---------- toque (rodada 9, ordens do Rodrigo) ----------
+   SEM giro/corda (ele não conseguiu girar direito). Quieto: ela
+   de pé paradinha encarando, sem música. CLICAR nela: cada clique
+   ela MIA e faz apertando/desapertando SUBINDO um pouco; no 8º
+   clique a tela apaga toda (preto, silêncio) e ela volta do nada
+   começando o OIIA. Durante a performance, clicar glitcha a pose
+   e DOIS cliques zeram tudo — puf. Segurar também zera. */
+let pressTimer = null, lastTap = null, pressInfo = null;
+let meowCtx = null;
+function meow(n){
+  // miado sintetizado na hora (WebAudio): tom e intensidade sobem
+  // a cada clique — miau, miau, MIAU — igual ao vídeo da planta
+  try {
+    if (!meowCtx) meowCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (meowCtx.state === 'suspended') meowCtx.resume();
+    const t0 = meowCtx.currentTime;
+    const base = 520 * Math.pow(1.085, n - 1); // sobe ~8,5% por clique
+    lastMeowFreq = Math.round(base); meowCount++;
+    const dur = 0.30 + n * 0.012;
+    const osc = meowCtx.createOscillator(); osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(base * 0.82, t0);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.28, t0 + dur * 0.38);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.78, t0 + dur);
+    const osc2 = meowCtx.createOscillator(); osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(base * 1.64, t0);
+    osc2.frequency.exponentialRampToValueAtTime(base * 2.56, t0 + dur * 0.38);
+    osc2.frequency.exponentialRampToValueAtTime(base * 1.56, t0 + dur);
+    const formant = meowCtx.createBiquadFilter();
+    formant.type = 'bandpass'; formant.Q.value = 2.2;
+    formant.frequency.setValueAtTime(850 + n * 90, t0);
+    formant.frequency.exponentialRampToValueAtTime(1500 + n * 110, t0 + dur * 0.4);
+    formant.frequency.exponentialRampToValueAtTime(700 + n * 60, t0 + dur);
+    const lp = meowCtx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 3400;
+    const g = meowCtx.createGain();
+    const vol = Math.min(0.30, 0.10 + n * 0.024); // cada miau mais forte
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.045);
+    g.gain.setValueAtTime(vol, t0 + dur * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(formant); osc2.connect(formant);
+    formant.connect(lp); lp.connect(g); g.connect(meowCtx.destination);
+    osc.start(t0); osc2.start(t0); osc.stop(t0 + dur + 0.02); osc2.stop(t0 + dur + 0.02);
+  } catch (e) { /* sem WebAudio: o clique visual continua */ }
+}
+function tapAction(x, y, now){
+  if (startPhase === 'fim'){ reset(); return; }
+  if (startPhase === 'preto') return; // tela apagada: nada acontece
+  if (madness){
+    const isDouble = lastTap && now - lastTap.t < 420 &&
+      Math.hypot(x - lastTap.x, y - lastTap.y) < 72;
+    if (isDouble){ lastTap = null; reset(); return; } // dois cliques: zera tudo, puf
+    lastTap = { t: now, x, y };
+    // clicar nela na performance: empurrão no giro (menos no começo exato)
+    if (cats[0] && audio.currentTime >= 5.99){ cats[0].spin = CW * Math.min(19, Math.abs(cats[0].spin) + 3.5);
+      cats[0].punch = Math.max(cats[0].punch, 0.6); }
+    shake = Math.max(shake, REDUCED ? 0 : 5);
+    return;
+  }
+  // START: ficar clicando nela — miau, apertando e desapertando,
+  // subindo um pouco a cada clique
+  lastTap = null;
+  clickCount++;
+  lastClickAt = now;
+  startPhase = 'clicando';
+  clickAnimAt = now;
+  meow(clickCount);
+  /* SEM glitch de tela no início (rodada 11): o "glitchzinho" é ELA
+     apertando, desapertando e indo pra cima e pra baixo a cada miau,
+     igual ao vídeo da planta — a animação mora no loop (clickAnimAt). */
+  if (cats[0]) cats[0].punch = Math.max(cats[0].punch, 0.22 + clickCount * 0.035);
+  if (navigator.vibrate) navigator.vibrate(10 + clickCount * 3);
+  if (clickCount >= CLICKS_TO_START){
+    // APAGA A TELA TODA do telefone: preto total, silêncio — e do
+    // nada ela volta começando o OIIA. A faixa é destravada AGORA,
+    // dentro do gesto do clique, pra tocar ao voltar do preto.
+    startPhase = 'preto';
+    try {
+      audio.muted = true;
+      const p = audio.play();
+      if (p && p.then) p.then(() => { if (startPhase === 'preto'){ audio.pause(); audio.currentTime = 0; } },
+                               () => {});
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate([50, 40, 90]);
+    blackoutTimer = setTimeout(() => {
+      blackoutTimer = null;
+      if (startPhase === 'preto') invoke();
+    }, 2400); // preto LONGO: parece celular desligado, volta jumpscare
+  }
+}
+fgC.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (pressInfo) return; // um dedo de cada vez
+  const now = performance.now();
+  pressInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now, moved: false, held: false };
+  try { fgC.setPointerCapture(e.pointerId); } catch (err) {}
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => { // segurar = zera tudo também
+    if (pressInfo && !pressInfo.moved){
+      pressInfo.held = true; lastTap = null; reset();
+    }
+  }, 1100);
+}, { passive: false });
+fgC.addEventListener('pointermove', e => {
+  // sem giro/corda: arrastar não faz nada (clique é o start)
+  if (!pressInfo || e.pointerId !== pressInfo.id) return;
+  e.preventDefault();
+  if (Math.hypot(e.clientX - pressInfo.x, e.clientY - pressInfo.y) > 26)
+    pressInfo.moved = true; // arrastou longe: não conta como clique
+}, { passive: false });
+function endPress(e, cancelled){
+  if (!pressInfo || e.pointerId !== pressInfo.id) return;
+  clearTimeout(pressTimer);
+  const info = pressInfo; pressInfo = null;
+  if (info.held || cancelled || info.moved) return;
+  tapAction(e.clientX, e.clientY, performance.now());
+}
+fgC.addEventListener('pointerup', e => endPress(e, false), { passive: false });
+fgC.addEventListener('pointercancel', e => endPress(e, true), { passive: false });
+fgC.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- desenho: galeria / pentagrama / sombras / rastros ---------- */
+/* ---------- galeria de museu trabalhada ----------
+   Parede com painéis e molduras, trilho de spots no teto, feixe de luz
+   com poeira dançando, piso de tábuas polido com brilho, plinto redondo
+   de museu sob o gato e vinheta suave. No pancadão tudo isso escurece
+   em crossfade (darkK) pra sala da anomalia. */
+/* ---------- textura realista: grão determinístico ---------- */
+let grainPattern = null;
+function seededRand(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function getGrainPattern(){
+  if (grainPattern) return grainPattern;
+  const oc = document.createElement('canvas'); oc.width = oc.height = 256;
+  const g = oc.getContext('2d'), img = g.createImageData(256, 256);
+  const rand = seededRand(20261229);
+  for (let i = 0; i < img.data.length; i += 4){
+    const v = rand() < 0.5 ? 0 : 255;
+    img.data[i] = img.data[i+1] = img.data[i+2] = v;
+    img.data[i+3] = 8 + rand() * 26;
+  }
+  g.putImageData(img, 0, 0);
+  grainPattern = bg.createPattern(oc, 'repeat');
+  return grainPattern;
+}
+function fillGrain(x, y, w, h, alpha){
+  bg.save(); bg.globalAlpha = alpha;
+  bg.fillStyle = getGrainPattern(); bg.fillRect(x, y, w, h);
+  bg.restore();
+}
+
+/* ---------- pentagrama CHAMUSCADO no piso (rodada 15) ----------
+   Sem pedestal: ela fica direto no chão, sobre uma marca antiga
+   de fogo — o pentagrama queimado no piso, INCOMPLETO: só alguns
+   trechos dos círculos e da estrela chamuscados, com borda
+   irregular, cinza e fuligem. Não é LED nem desenho limpo.
+   Pré-renderizado em cache (só refaz quando a tela muda). */
+let scorchCache = null;
+function buildScorch(R, squash){
+  const pad = 46;
+  const w = Math.ceil(R * 2 + pad * 2), h = Math.ceil(R * squash * 2 + pad * 2);
+  const oc = document.createElement('canvas');
+  oc.width = Math.round(w * DPR); oc.height = Math.round(h * DPR);
+  const g = oc.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const cx = w / 2, cy = h / 2, rand = seededRand(66613);
+  const pt = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r * squash];
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // mancha de fuligem/fumaça no centro, espalhada pelo piso
+  g.save(); g.translate(cx, cy); g.scale(1, squash);
+  const smoke = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.18);
+  smoke.addColorStop(0, 'rgba(26,18,12,0.20)');
+  smoke.addColorStop(0.55, 'rgba(30,20,13,0.16)');
+  smoke.addColorStop(1, 'rgba(30,20,13,0)');
+  g.fillStyle = smoke;
+  g.beginPath(); g.arc(0, 0, R * 1.18, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // cinza e carvãozinho espalhados em volta da marca
+  for (let i = 0; i < 220; i++){
+    const a = rand() * Math.PI * 2;
+    const rr = R * (0.18 + 0.95 * Math.pow(rand(), 0.62));
+    const [x, y] = pt(a, rr);
+    const ash = rand();
+    g.fillStyle = ash < 0.42 ? 'rgba(210,200,185,' + (0.10 + rand() * 0.30) + ')'
+      : 'rgba(12,8,6,' + (0.14 + rand() * 0.42) + ')';
+    g.beginPath();
+    g.ellipse(x, y, 0.7 + rand() * 2.4, (0.7 + rand() * 2.4) * squash + 0.4, a, 0, Math.PI * 2);
+    g.fill();
+  }
+  // traço queimado: subtrechos com largura/alpha variando e falhas,
+  // halo marrom de madeira tostada + núcleo de carvão quase preto
+  const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function charPath(pts, width, seed){
+    const passes = [
+      [width * 2.1, 'rgba(74,42,20,', 0.16],
+      [width * 1.55, 'rgba(38,22,13,', 0.52],
+      [width * 0.78, 'rgba(8,6,5,', 0.94]
+    ];
+    for (const [pw, col, pa] of passes){
+      for (let i = 0; i < pts.length - 1; i++){
+        const h1 = hash(seed + i * 1.37);
+        if (h1 < 0.10) continue; // falha no queimado: o fogo não pegou aqui
+        g.strokeStyle = col + (pa * (0.45 + h1 * 0.75)) + ')';
+        g.lineWidth = Math.max(0.7, pw * (0.55 + hash(seed + i * 2.91) * 0.85));
+        g.beginPath();
+        g.moveTo(pts[i][0], pts[i][1]);
+        g.lineTo(pts[i+1][0], pts[i+1][1]);
+        g.stroke();
+      }
+    }
+  }
+  function arcPts(r, a0, a1, seed){
+    const n = Math.max(10, Math.ceil(Math.abs(a1 - a0) * 30)), pts = [];
+    for (let i = 0; i <= n; i++){
+      const a = a0 + (a1 - a0) * (i / n);
+      const rr = r + Math.sin(i * 0.9 + seed) * 1.1 + (hash(seed + i) - 0.5) * 1.4;
+      pts.push(pt(a, rr));
+    }
+    return pts;
+  }
+  function linePts(p, q, seed){
+    const n = 30, pts = [];
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    for (let i = 0; i <= n; i++){
+      const t = i / n;
+      const off = Math.sin(t * 9 + seed) * 0.8 * Math.sin(t * Math.PI)
+        + (hash(seed + i * 3.3) - 0.5) * 1.2;
+      pts.push([p[0] + dx * t + nx * off, p[1] + dy * t + ny * off]);
+    }
+    return pts;
+  }
+  const TAU = Math.PI * 2, top = -Math.PI / 2;
+  // círculo externo: só ~metade chamuscada, em três trechos
+  for (const [f0, f1] of [[0.04, 0.36], [0.51, 0.70], [0.83, 0.97]])
+    charPath(arcPts(R, top + f0 * TAU, top + f1 * TAU, f0 * 91), 3.0, f0 * 1000);
+  // círculo interno: dois trechos, desencontrados do externo
+  for (const [f0, f1] of [[0.17, 0.43], [0.62, 0.87]])
+    charPath(arcPts(R * 0.86, top + f0 * TAU, top + f1 * TAU, f0 * 57), 2.4, f0 * 700);
+  // estrela: cada aresta queimada só num pedaço — incompleta de verdade
+  const star = [];
+  for (let i = 0; i < 5; i++) star.push(pt(top + (i * 4 * Math.PI) / 5, R * 0.86));
+  const edgeCover = [[0.06, 0.74], [0.34, 1.0], [0.0, 0.47], [0.54, 0.94], [0.11, 0.57]];
+  for (let i = 0; i < 5; i++){
+    const p = star[i], q = star[(i + 1) % 5], [f0, f1] = edgeCover[i];
+    const a = [p[0] + (q[0] - p[0]) * f0, p[1] + (q[1] - p[1]) * f0];
+    const b = [p[0] + (q[0] - p[0]) * f1, p[1] + (q[1] - p[1]) * f1];
+    charPath(linePts(a, b, i * 37.7), 2.8, 500 + i * 131);
+  }
+  // restos de runas chamuscadas entre os círculos: só algumas sobraram
+  for (let i = 0; i < 24; i++){
+    if (hash(i * 7.77) < 0.52) continue; // mais da metade sumiu no fogo
+    const a = top + (i / 24) * TAU;
+    const [x, y] = pt(a, R * 0.93);
+    const hh = R * 0.020, ww = R * 0.024;
+    charPath([[x, y - hh], [x + (hash(i) - 0.5) * 2, y], [x, y + hh]], 1.4, 900 + i * 17);
+    if (i % 2) charPath([[x, y - hh * 0.6], [x + ww, y + hh * 0.3]], 1.3, 950 + i * 19);
+  }
+  // borrões mais fundos onde o fogo mordeu (vértices da estrela)
+  for (const vi of [0, 2, 4]){
+    const [x, y] = star[vi];
+    g.save(); g.translate(x, y); g.scale(1, squash);
+    const bl = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.16);
+    bl.addColorStop(0, 'rgba(10,7,5,0.42)');
+    bl.addColorStop(0.6, 'rgba(34,20,12,0.20)');
+    bl.addColorStop(1, 'rgba(34,20,12,0)');
+    g.fillStyle = bl;
+    g.beginPath(); g.arc(0, 0, R * 0.16, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  return { canvas: oc, w, h };
+}
+function drawScorchedPentagram(){
+  // a marca chamuscada fica no piso onde ela está, sempre — no drop
+  // o pentagrama aceso nasce dela e gira por cima (drawPentagram)
+  const ms = mainSize();
+  const R = Math.min(W * 0.44, ms * 1.12), squash = 0.30;
+  const key = Math.round(W) + 'x' + Math.round(H) + 'x' + DPR + 'x' + Math.round(R);
+  if (!scorchCache || scorchCache.key !== key)
+    scorchCache = Object.assign({ key }, buildScorch(R, squash));
+  bg.save();
+  bg.globalAlpha = 1 - darkK * 0.42; // no escuro a marca some um pouco, mas fica
+  bg.drawImage(scorchCache.canvas,
+    heroX() - scorchCache.w / 2, heroY() + ms * 0.50 - scorchCache.h / 2,
+    scorchCache.w, scorchCache.h);
+  bg.restore();
+}
+function drawSpotBeam(){
+  // feixe do spot do teto até o gato, com poeira dançando dentro dele.
+  // Respira com o canto (lightPulse) mesmo antes do pancadão.
+  const cx = heroX(), topY = -10, poolY = heroY() + mainSize() * 0.52;
+  const breathe = 0.75 + 0.25 * Math.sin(musicNow * 1.6) + lightPulse * 0.55;
+  const a = (1 - darkK) * 0.048 * breathe;
+  if (a > 0.004){
+    bg.save(); bg.globalCompositeOperation = 'lighter';
+    const cone = bg.createLinearGradient(0, topY, 0, poolY);
+    cone.addColorStop(0, 'rgba(255,238,196,' + a * 0.55 + ')');
+    cone.addColorStop(0.6, 'rgba(255,232,180,' + a + ')');
+    cone.addColorStop(1, 'rgba(255,226,160,' + a * 1.25 + ')');
+    bg.fillStyle = cone;
+    for (let i = 5; i >= 1; i--){ // cones aninhados = borda suave, sem triângulo duro
+      const k = 0.55 + i * 0.13;
+      bg.globalAlpha = 0.34;
+      bg.beginPath();
+      bg.moveTo(cx - 26 * k, topY); bg.lineTo(cx + 26 * k, topY);
+      bg.lineTo(cx + mainSize() * 0.95 * k, poolY); bg.lineTo(cx - mainSize() * 0.95 * k, poolY);
+      bg.closePath(); bg.fill();
+    }
+    bg.globalAlpha = 1;
+    // miolo mais quente do feixe
+    const core = bg.createLinearGradient(0, topY, 0, poolY);
+    core.addColorStop(0, 'rgba(255,248,220,' + a * 0.5 + ')');
+    core.addColorStop(1, 'rgba(255,240,200,' + a * 0.9 + ')');
+    bg.fillStyle = core;
+    bg.beginPath();
+    bg.moveTo(cx - 11, topY); bg.lineTo(cx + 11, topY);
+    bg.lineTo(cx + mainSize() * 0.52, poolY); bg.lineTo(cx - mainSize() * 0.52, poolY);
+    bg.closePath(); bg.fill();
+    // piscina de luz no piso
+    const pool = bg.createRadialGradient(cx, poolY, 4, cx, poolY, mainSize() * 1.05);
+    pool.addColorStop(0, 'rgba(255,240,200,' + a * 1.0 + ')');
+    pool.addColorStop(1, 'rgba(255,240,200,0)');
+    bg.fillStyle = pool;
+    bg.beginPath(); bg.ellipse(cx, poolY, mainSize() * 1.05, mainSize() * 0.34, 0, 0, Math.PI * 2); bg.fill();
+    bg.restore();
+  }
+  // poeira no feixe (posições determinísticas, deriva lenta)
+  if (darkK < 0.85){
+    bg.save(); bg.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 42; i++){
+      const seed = i * 127.1;
+      const fy = ((seed * 0.618 + musicNow * (0.008 + (i % 5) * 0.0022)) % 1);
+      const y = fy * poolY;
+      const halfW = 16 + (mainSize() * 0.85) * (y / poolY);
+      const x = cx + Math.sin(seed + musicNow * 0.35 + i) * halfW * 0.82;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(musicNow * (0.7 + (i % 4) * 0.23) + seed));
+      bg.fillStyle = 'rgba(255,244,210,' + (1 - darkK) * 0.5 * tw + ')';
+      bg.beginPath(); bg.arc(x, y, 0.8 + (i % 3) * 0.55, 0, Math.PI * 2); bg.fill();
+    }
+    bg.restore();
+  }
+}
+function drawGalleryLight(){
+  const horizon = H * 0.72;
+  /* PAREDE de museu (rodada 15): reboco quente com grão, luz caindo
+     do teto, clarões atrás dos quadros, painéis em relevo com
+     moldura chanfrada, sanca, trilho de spots e lambril. */
+  const wall = bg.createLinearGradient(0, 0, 0, horizon);
+  wall.addColorStop(0, '#faf6ec'); wall.addColorStop(0.5, '#f2ecdd'); wall.addColorStop(1, '#e2d9c4');
+  bg.fillStyle = wall; bg.fillRect(0, 0, W, horizon);
+  // clarão de luz de galeria atrás de cada quadro (wash dos spots)
+  for (const r of frameRects()){
+    const fx = W * (r.x + r.w / 2), fy = H * (r.y + r.h / 2);
+    const wash = bg.createRadialGradient(fx, fy, 8, fx, fy, W * r.w * 0.95);
+    wash.addColorStop(0, 'rgba(255,250,232,0.55)');
+    wash.addColorStop(1, 'rgba(255,250,232,0)');
+    bg.fillStyle = wash;
+    bg.beginPath(); bg.ellipse(fx, fy, W * r.w * 0.95, H * r.h * 0.95, 0, 0, Math.PI * 2); bg.fill();
+  }
+  // painéis retangulares em relevo: sombra fora, fio de luz dentro
+  const panel = (x, y, w, h) => {
+    bg.strokeStyle = 'rgba(128,112,84,0.34)'; bg.lineWidth = 1.6;
+    bg.strokeRect(x, y, w, h);
+    bg.strokeStyle = 'rgba(255,255,255,0.72)'; bg.lineWidth = 1.2;
+    bg.strokeRect(x + 2.4, y + 2.4, w - 4.8, h - 4.8);
+    bg.strokeStyle = 'rgba(128,112,84,0.20)';
+    bg.strokeRect(x + 7, y + 7, w - 14, h - 14);
+  };
+  panel(14, 46, W - 28, horizon - 92);
+  const cols = W < H ? 2 : 4;
+  for (let i = 1; i < cols; i++){
+    const x = (W / cols) * i;
+    bg.strokeStyle = 'rgba(128,112,84,0.20)'; bg.lineWidth = 1.4;
+    bg.beginPath(); bg.moveTo(x, 50); bg.lineTo(x, horizon - 50); bg.stroke();
+    bg.strokeStyle = 'rgba(255,255,255,0.55)'; bg.lineWidth = 1;
+    bg.beginPath(); bg.moveTo(x + 2, 50); bg.lineTo(x + 2, horizon - 50); bg.stroke();
+  }
+  fillGrain(0, 0, W, horizon, 0.32); // grão do reboco
+  // sanca no teto com sombra suave
+  const cove = bg.createLinearGradient(0, 0, 0, 34);
+  cove.addColorStop(0, '#efe8d6'); cove.addColorStop(0.55, '#f8f3e6'); cove.addColorStop(1, 'rgba(248,243,230,0)');
+  bg.fillStyle = cove; bg.fillRect(0, 0, W, 34);
+  bg.fillStyle = 'rgba(120,104,76,0.30)'; bg.fillRect(0, 12, W, 1.6);
+  // trilho de spots: barra metálica, hastes e cabeças cilíndricas acesas
+  bg.fillStyle = '#241e18'; bg.fillRect(W * 0.08, 20, W * 0.84, 4);
+  bg.fillStyle = 'rgba(255,255,255,0.28)'; bg.fillRect(W * 0.08, 20, W * 0.84, 1.2);
+  for (const fx of [0.22, 0.5, 0.78]){
+    const x = W * fx;
+    bg.fillStyle = '#1a1511'; bg.fillRect(x - 2.5, 24, 5, 9);
+    bg.save(); bg.translate(x, 40); bg.rotate(fx < 0.5 ? 0.30 : fx > 0.5 ? -0.30 : 0);
+    const head = bg.createLinearGradient(-11, 0, 11, 0);
+    head.addColorStop(0, '#171310'); head.addColorStop(0.42, '#4c4238');
+    head.addColorStop(0.62, '#2c251e'); head.addColorStop(1, '#100d0a');
+    bg.fillStyle = head;
+    bg.beginPath();
+    bg.moveTo(-8, -8); bg.lineTo(8, -8); bg.lineTo(11.5, 8); bg.lineTo(-11.5, 8);
+    bg.closePath(); bg.fill();
+    bg.fillStyle = 'rgba(255,255,255,0.20)'; bg.fillRect(-8, -8, 16, 1.6);
+    const lamp = bg.createRadialGradient(0, 8, 0, 0, 8, 14);
+    lamp.addColorStop(0, 'rgba(255,248,222,1)');
+    lamp.addColorStop(0.45, 'rgba(255,234,178,0.85)');
+    lamp.addColorStop(1, 'rgba(255,234,178,0)');
+    bg.fillStyle = lamp;
+    bg.beginPath(); bg.ellipse(0, 8, 14, 6.5, 0, 0, Math.PI * 2); bg.fill();
+    bg.restore();
+  }
+  /* PISO de tábuas de carvalho (rodada 15): cada tábua em perspectiva
+     com tom próprio, veio correndo pro fundo, juntas transversais
+     desencontradas, nós, chanfro com luz e reflexo do piso polido. */
+  bg.fillStyle = '#b99a6b'; bg.fillRect(0, horizon, W, H - horizon);
+  const topStep = W * (W < H ? 0.046 : 0.0245);
+  const botStep = W * (W < H ? 0.19 : 0.106);
+  const nB = Math.ceil((W * 0.56) / topStep);
+  const tones = ['#c9a97a', '#bd9c68', '#d3b284', '#c29f6d', '#b8935f', '#cdb088'];
+  const bx = (i, t) => W / 2 + i * (topStep + (botStep - topStep) * t); // t: 0 fundo, 1 frente
+  const by = t => horizon + (H - horizon) * Math.pow(t, 1.55);
+  const hashB = n => { const v = Math.sin(n * 91.17 + 47.3) * 24634.63; return v - Math.floor(v); };
+  for (let i = -nB; i < nB; i++){
+    const tone = tones[Math.abs(i * 7 + 3) % tones.length];
+    const grad = bg.createLinearGradient(0, horizon, 0, H);
+    grad.addColorStop(0, tone); grad.addColorStop(1, tone);
+    bg.fillStyle = grad;
+    bg.beginPath();
+    bg.moveTo(bx(i, 0), horizon); bg.lineTo(bx(i + 1, 0), horizon);
+    bg.lineTo(bx(i + 1, 1), H); bg.lineTo(bx(i, 1), H);
+    bg.closePath(); bg.fill();
+    // veio da madeira fugindo pro fundo, ondulando de leve
+    for (const gf of [0.28, 0.62]){
+      if (hashB(i * 3 + gf * 10) < 0.22) continue;
+      bg.strokeStyle = gf < 0.5 ? 'rgba(105,74,42,0.20)' : 'rgba(255,240,210,0.16)';
+      bg.lineWidth = 1;
+      bg.beginPath();
+      for (let k = 0; k <= 8; k++){
+        const t = k / 8;
+        const x = bx(i + gf + Math.sin(t * 5 + i * 2.3 + gf * 9) * 0.035, t);
+        if (k === 0) bg.moveTo(x, by(t)); else bg.lineTo(x, by(t));
+      }
+      bg.stroke();
+    }
+    // juntas transversais desencontradas de tábua pra tábua
+    for (const jt of [0.16 + hashB(i * 5.1) * 0.22, 0.52 + hashB(i * 9.7) * 0.30]){
+      const y = by(jt);
+      bg.strokeStyle = 'rgba(92,64,36,0.42)'; bg.lineWidth = 1.3;
+      bg.beginPath(); bg.moveTo(bx(i, jt), y); bg.lineTo(bx(i + 1, jt), y); bg.stroke();
+      bg.strokeStyle = 'rgba(255,242,214,0.28)'; bg.lineWidth = 1;
+      bg.beginPath(); bg.moveTo(bx(i, jt), y + 1.6); bg.lineTo(bx(i + 1, jt), y + 1.6); bg.stroke();
+    }
+    // nó da madeira em algumas tábuas
+    if (hashB(i * 13.7) < 0.30){
+      const kt = 0.30 + hashB(i * 4.3) * 0.55, kx = bx(i + 0.3 + hashB(i * 6.1) * 0.4, kt), ky = by(kt);
+      bg.strokeStyle = 'rgba(92,60,32,0.45)'; bg.lineWidth = 1.1;
+      bg.beginPath(); bg.ellipse(kx, ky, 3 + kt * 5, (3 + kt * 5) * 0.34, 0, 0, Math.PI * 2); bg.stroke();
+      bg.fillStyle = 'rgba(74,48,26,0.55)';
+      bg.beginPath(); bg.ellipse(kx, ky, 1.4 + kt * 2, (1.4 + kt * 2) * 0.34, 0, 0, Math.PI * 2); bg.fill();
+    }
+    // chanfro entre tábuas: sombra + fio de luz
+    bg.strokeStyle = 'rgba(92,64,36,0.50)'; bg.lineWidth = 1.4;
+    bg.beginPath(); bg.moveTo(bx(i, 0), horizon); bg.lineTo(bx(i, 1), H); bg.stroke();
+    bg.strokeStyle = 'rgba(255,244,216,0.30)'; bg.lineWidth = 1;
+    bg.beginPath(); bg.moveTo(bx(i, 0) + 1.4, horizon); bg.lineTo(bx(i, 1) + 2.2, H); bg.stroke();
+  }
+  // luz do piso: escuro junto à parede, brilho polido no meio, vinheta na frente
+  const floorShade = bg.createLinearGradient(0, horizon, 0, H);
+  floorShade.addColorStop(0, 'rgba(70,52,30,0.30)');
+  floorShade.addColorStop(0.24, 'rgba(70,52,30,0.05)');
+  floorShade.addColorStop(0.62, 'rgba(255,240,205,0.10)');
+  floorShade.addColorStop(1, 'rgba(66,48,26,0.20)');
+  bg.fillStyle = floorShade; bg.fillRect(0, horizon, W, H - horizon);
+  // reflexo borrado da parede iluminada no piso encerado
+  bg.save(); bg.globalCompositeOperation = 'lighter';
+  for (const r of frameRects()){
+    const fx = W * (r.x + r.w / 2), fw = W * r.w * 0.72;
+    const refl = bg.createLinearGradient(0, horizon, 0, H);
+    refl.addColorStop(0, 'rgba(255,246,222,0.06)');
+    refl.addColorStop(1, 'rgba(255,246,222,0)');
+    bg.fillStyle = refl;
+    bg.beginPath();
+    bg.moveTo(fx - fw * 0.32, horizon); bg.lineTo(fx + fw * 0.32, horizon);
+    bg.lineTo(fx + fw * 0.62, H); bg.lineTo(fx - fw * 0.62, H);
+    bg.closePath(); bg.fill();
+  }
+  const sheen = bg.createRadialGradient(W/2, horizon + (H-horizon)*0.40, 6,
+                                        W/2, horizon + (H-horizon)*0.40, W * 0.52);
+  sheen.addColorStop(0, 'rgba(255,242,205,0.18)');
+  sheen.addColorStop(1, 'rgba(255,242,205,0)');
+  bg.fillStyle = sheen;
+  bg.save(); bg.translate(W/2, horizon + (H-horizon)*0.40);
+  bg.scale(1, ((H-horizon)*0.52) / (W*0.52)); bg.translate(-W/2, -(horizon + (H-horizon)*0.40));
+  bg.beginPath(); bg.arc(W/2, horizon + (H-horizon)*0.40, W*0.52, 0, Math.PI*2); bg.fill();
+  bg.restore(); bg.restore();
+  fillGrain(0, horizon, W, H - horizon, 0.25); // grão do piso
+  // lambril + rodapé alto com chanfro, sombra de contato no piso
+  const wainsY = horizon - 34;
+  const wains = bg.createLinearGradient(0, wainsY, 0, horizon);
+  wains.addColorStop(0, '#f0e9d8'); wains.addColorStop(0.5, '#e7ddc8'); wains.addColorStop(1, '#d9cdb2');
+  bg.fillStyle = wains; bg.fillRect(0, wainsY, W, 34);
+  bg.fillStyle = 'rgba(255,255,255,0.85)'; bg.fillRect(0, wainsY, W, 2);
+  bg.fillStyle = 'rgba(120,104,76,0.35)'; bg.fillRect(0, wainsY + 2, W, 1.6);
+  for (let i = 0; i <= cols; i++){
+    const x = (W / cols) * i;
+    bg.fillStyle = 'rgba(120,104,76,0.22)'; bg.fillRect(x - 1, wainsY + 6, 2, 22);
+    bg.fillStyle = 'rgba(255,255,255,0.5)'; bg.fillRect(x + 1, wainsY + 6, 1.4, 22);
+  }
+  bg.fillStyle = '#f6f0e0'; bg.fillRect(0, horizon - 9, W, 9); // rodapé
+  bg.fillStyle = 'rgba(255,255,255,0.9)'; bg.fillRect(0, horizon - 9, W, 1.8);
+  bg.fillStyle = 'rgba(96,80,54,0.45)'; bg.fillRect(0, horizon - 1.6, W, 1.6);
+  drawFrames(false); // quadros de gatinhos na parede
+}
+function drawGalleryDark(){
+  const pulse = 0.5 + 0.5 * Math.sin(musicNow * 2.4);
+  // wireframe: sala quase preta, só os contornos neon; strobe: cor cheia
+  const dark = form === 'wire' ? 0.32 :
+    section === 'breakdown' || section === 'outro' ? 0.45 : 1;
+  const g = bg.createRadialGradient(W/2, H*0.55, 20, W/2, H*0.55, Math.max(W,H)*0.85);
+  g.addColorStop(0, 'hsl(' + roomHue + ',95%,' + ((17 + pulse*5 + beatPulse*9) * dark) + '%)'); // fundo inteiro muda de cor
+  g.addColorStop(0.55, 'hsl(' + roomHue + ',80%,' + (4.5 * dark) + '%)');
+  g.addColorStop(1, '#030103');
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+  // painéis da parede ainda visíveis no escuro, tingidos pela sala;
+  // no wireframe eles viram contorno neon aceso, igual ao vídeo
+  const wire = form === 'wire';
+  bg.strokeStyle = 'hsla(' + roomHue + ',100%,62%,' +
+    (wire ? 0.75 + beatPulse * 0.25 : 0.12 + beatPulse * 0.14) + ')';
+  bg.lineWidth = wire ? 2.4 : 1.4;
+  if (wire){ bg.shadowColor = 'hsl(' + roomHue + ',100%,60%)'; bg.shadowBlur = 16; }
+  bg.strokeRect(14, 14, W - 28, H * 0.72 - 44);
+  if (wire){ // sala inteira em contorno: teto, cantos, horizonte, rodapé
+    bg.beginPath();
+    bg.moveTo(0, H * 0.72); bg.lineTo(W, H * 0.72);
+    bg.moveTo(14, 14); bg.lineTo(W * 0.30, H * 0.16); bg.lineTo(W * 0.70, H * 0.16); bg.lineTo(W - 14, 14);
+    bg.moveTo(W * 0.30, H * 0.16); bg.lineTo(W * 0.30, H * 0.72);
+    bg.moveTo(W * 0.70, H * 0.16); bg.lineTo(W * 0.70, H * 0.72);
+    bg.moveTo(0, H - 2); bg.lineTo(W, H - 2);
+    bg.stroke();
+  }
+  bg.shadowBlur = 0;
+  // juntas do piso acendendo com a cor da sala (neon no wireframe)
+  const horizon = H * 0.72;
+  bg.strokeStyle = 'hsla(' + roomHue + ',100%,58%,' +
+    (wire ? 0.55 + beatPulse * 0.3 : 0.06 + beatPulse * 0.08) + ')';
+  bg.lineWidth = 1;
+  for (let i = -8; i <= 8; i++){
+    bg.beginPath();
+    bg.moveTo(W/2 + i * W * 0.045, horizon);
+    bg.lineTo(W/2 + i * W * 0.20, H); bg.stroke();
+  }
+  drawFrames(true); // os mesmos quadros, entortando na sala escura
+}
+function drawGallery(){
+  if (divinoAt(audio.currentTime)){
+    // INFINITY ZOOM limpo (rodada 15): fundo escuro liso, sem quadros
+    // nas laterais e sem fogo no meio — só as skins vindo pra tela
+    const g = bg.createRadialGradient(W/2, H*0.47, 10, W/2, H*0.47, Math.max(W, H) * 0.75);
+    g.addColorStop(0, '#17102a'); g.addColorStop(0.55, '#0a0616'); g.addColorStop(1, '#030208');
+    bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+    return;
+  }
+  // Antes do pancadão: só a galeria clara com a luz do museu.
+  // No pancadão, crossfade cinematográfico pra sala escura (darkK 0→1).
+  if (darkK < 1) drawGalleryLight();
+  if (darkK > 0){
+    // as luzes da galeria apagam primeiro, depois a sala escura entra
+    bg.fillStyle = 'rgba(6,2,8,' + darkK * 0.66 + ')';
+    bg.fillRect(0, 0, W, H);
+    bg.save(); bg.globalAlpha = Math.min(1, darkK);
+    drawGalleryDark();
+    bg.restore();
+  }
+  drawSpotBeam();
+  if (madness && musicNow < pastelUntil && !REDUCED){
+    // FUNDO PASTEL ciclando do original no drop: lilás/verde/rosa/ciano
+    const PASTEL = ['rgba(205,170,255,', 'rgba(160,240,190,', 'rgba(255,175,215,', 'rgba(150,225,255,'];
+    const pc = PASTEL[Math.floor(musicNow / 0.4) % PASTEL.length];
+    bg.fillStyle = pc + '0.52)'; bg.fillRect(0, 0, W, H);
+    bg.fillStyle = pc + '0.30)';
+    bg.beginPath(); bg.ellipse(heroX(), heroY(), mainSize() * 1.5, mainSize() * 1.1, 0, 0, Math.PI * 2); bg.fill();
+  }
+  if (form === 'galaxia'){
+    // espaço: fundo escuro + estrelas em warp atrás da aura
+    bg.fillStyle = 'rgba(4,2,18,0.78)'; bg.fillRect(0, 0, W, H);
+    bg.save(); bg.globalCompositeOperation = 'lighter'; bg.lineCap = 'round';
+    for (let i = 0; i < 110; i++){
+      const seed = i * 97.31;
+      const a = seed + musicNow * 0.12;
+      const rr = ((seed * 37.7 + musicNow * 260) % (Math.max(W, H) * 0.72));
+      const x1 = heroX() + Math.cos(a) * rr, y1 = heroY() + Math.sin(a) * rr * 0.9;
+      const len = 4 + rr * 0.05;
+      bg.strokeStyle = 'rgba(255,255,255,' + Math.min(0.9, rr / 220) + ')';
+      bg.lineWidth = 1.6;
+      bg.beginPath(); bg.moveTo(x1, y1);
+      bg.lineTo(x1 + Math.cos(a) * len, y1 + Math.sin(a) * len * 0.9); bg.stroke();
+    }
+    bg.restore();
+  }
+  if (cats[0] && cats[0].mode === 'advance'){
+    // WARP ARCO-ÍRIS girando atrás dela avançando
+    bg.save(); bg.translate(heroX(), heroY());
+    for (let i = 0; i < 24; i++){
+      const a0 = (i / 24) * Math.PI * 2 + musicNow * 1.5;
+      bg.fillStyle = 'hsla(' + ((i * 15 + musicNow * 130) % 360) + ',100%,55%,0.30)';
+      bg.beginPath(); bg.moveTo(0, 0);
+      bg.arc(0, 0, Math.max(W, H), a0, a0 + Math.PI / 12); bg.closePath(); bg.fill();
+    }
+    const vg = bg.createRadialGradient(0, 0, 10, 0, 0, Math.max(W, H) * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    bg.fillStyle = vg; bg.fillRect(-W, -H, W * 2, H * 2);
+    bg.restore();
+  }
+}
+function drawVignette(){
+  const v = bg.createRadialGradient(W/2, H*0.52, Math.min(W,H)*0.42, W/2, H*0.52, Math.max(W,H)*0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(10,6,4,' + (0.16 + darkK * 0.30 + introVignette * 0.62) + ')');
+  bg.fillStyle = v; bg.fillRect(0, 0, W, H);
+}
+function drawPentagram(){
+  // PENTAGRAMA ACESO no chão (rodada 15): nasce da marca
+  // chamuscada no drop e fica SÓ ele rodando no piso — estrela,
+  // círculos, runas e marcas girando juntos, azul e roxo,
+  // pulsando na batida. Sem pedestal: ela está direto no chão.
+  if (!cats[0]) return;
+  const cx = heroX(), cy = heroY() + mainSize() * 0.50;
+  const open = Math.min(1, pentaScale);
+  const openEase = 1 - Math.pow(1 - open, 3);
+  if (openEase < 0.01) return;
+  const flicker = 0.90 + 0.10 * Math.sin(musicNow * 17.3) * Math.sin(musicNow * 5.1 + 1.3);
+  const glowA = Math.min(1,
+    (0.55 + pentaGlow * 0.25 + beatPulse * 0.30 + pentaFlash * 0.45) * flicker);
+  const R = Math.min(W * 0.44, mainSize() * 1.12) *
+    (0.55 + 0.45 * openEase) * (1 + beatPulse * 0.006);
+  const squash = 0.30; // perspectiva do piso
+  const pt = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r * squash];
+  bg.save();
+  bg.lineJoin = 'round'; bg.lineCap = 'round';
+  // luz do LED se espalhando pelo piso em volta
+  bg.save(); bg.globalCompositeOperation = 'lighter';
+  bg.translate(cx, cy); bg.scale(1, squash);
+  const spill = bg.createRadialGradient(0, 0, 0, 0, 0, R * 1.45);
+  spill.addColorStop(0, 'rgba(150,70,255,' + glowA * 0.34 + ')');
+  spill.addColorStop(0.6, 'rgba(70,80,255,' + glowA * 0.16 + ')');
+  spill.addColorStop(1, 'rgba(40,30,200,0)');
+  bg.fillStyle = spill;
+  bg.beginPath(); bg.arc(0, 0, R * 1.45, 0, Math.PI * 2); bg.fill();
+  bg.restore();
+  // traço de LED: halo largo, tubo colorido e núcleo quase branco
+  const ledStroke = (path, width) => {
+    for (const [style, w, blur] of [
+        ['rgba(90,90,255,' + glowA * 0.30 + ')', width * 3.4, 26],
+        ['rgba(168,85,255,' + glowA * 0.95 + ')', width * 1.7, 16],
+        ['rgba(230,220,255,' + glowA + ')', width * 0.62, 6]]){
+      bg.strokeStyle = style; bg.lineWidth = w;
+      bg.shadowColor = 'rgba(140,70,255,0.95)'; bg.shadowBlur = blur * glowA;
+      bg.beginPath(); path(); bg.stroke();
+    }
+    bg.shadowBlur = 0;
+  };
+  const ring = (r, frac) => () => {
+    bg.ellipse(cx, cy, r, r * squash, 0, -Math.PI / 2,
+               -Math.PI / 2 + Math.PI * 2 * frac);
+  };
+  // círculos acendem primeiro, depois a estrela se desenha
+  ledStroke(ring(R, Math.min(1, openEase * 1.6)), 2.6);
+  ledStroke(ring(R * 0.86, Math.min(1, Math.max(0, openEase * 1.6 - 0.25))), 1.8);
+  // estrela de 5 pontas (uma ponta pra cima, longe da câmera)
+  const starPts = [];
+  for (let i = 0; i < 5; i++)
+    starPts.push(pt(-Math.PI / 2 + pentaRot + (i * 4 * Math.PI) / 5, R * 0.86)); // estrela gira junto com tudo
+  const starFrac = Math.min(1, Math.max(0, (openEase - 0.18) / 0.82));
+  ledStroke(() => {
+    const total = starFrac * 5;
+    bg.moveTo(starPts[0][0], starPts[0][1]);
+    for (let i = 1; i <= 5; i++){
+      const a = starPts[(i - 1) % 5], b = starPts[i % 5];
+      if (total >= i) bg.lineTo(b[0], b[1]);
+      else if (total > i - 1){
+        const k = total - (i - 1);
+        bg.lineTo(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+        break;
+      } else break;
+    }
+  }, 2.4);
+  // marcas radiais fora do círculo, girando com o conjunto
+  if (openEase > 0.3){
+    bg.strokeStyle = 'rgba(170,130,255,' + glowA * 0.75 + ')';
+    bg.shadowColor = 'rgba(120,80,255,0.9)'; bg.shadowBlur = 8 * glowA;
+    bg.lineWidth = 2;
+    for (let i = 0; i < 30; i++){
+      const a = pentaRot + (i / 30) * Math.PI * 2;
+      const [x1, y1] = pt(a, R * 1.045), [x2, y2] = pt(a, R * (i % 5 === 0 ? 1.13 : 1.085));
+      bg.beginPath(); bg.moveTo(x1, y1); bg.lineTo(x2, y2); bg.stroke();
+    }
+    bg.shadowBlur = 0;
+  }
+  // anel de runas entre os círculos, girando no piso
+  if (openEase > 0.45){
+    const runeA = Math.min(1, (openEase - 0.45) / 0.4) * glowA;
+    bg.strokeStyle = 'rgba(190,160,255,' + runeA + ')';
+    bg.shadowColor = 'rgba(120,80,255,0.9)'; bg.shadowBlur = 9 * glowA;
+    bg.lineWidth = 1.7;
+    const N = 24;
+    for (let i = 0; i < N; i++){
+      const a = pentaRot + (i / N) * Math.PI * 2;
+      const [x, y] = pt(a, R * 0.93);
+      const hgt = R * 0.055, wid = R * 0.028;
+      const kind = i % 4; // 4 glifos de runa se repetindo
+      bg.beginPath();
+      bg.moveTo(x, y - hgt * squash * 2.2); bg.lineTo(x, y + hgt * squash * 2.2);
+      if (kind === 0){ bg.moveTo(x, y - hgt); bg.lineTo(x + wid, y - hgt * 0.2);
+                       bg.moveTo(x, y); bg.lineTo(x + wid, y + hgt * 0.8); }
+      if (kind === 1){ bg.moveTo(x - wid, y - hgt); bg.lineTo(x + wid, y + hgt * 0.4);
+                       bg.moveTo(x + wid, y - hgt); bg.lineTo(x - wid, y + hgt * 0.4); }
+      if (kind === 2){ bg.moveTo(x, y - hgt); bg.lineTo(x + wid, y);
+                       bg.lineTo(x, y + hgt); }
+      if (kind === 3){ bg.moveTo(x - wid, y - hgt * 0.6); bg.lineTo(x + wid, y - hgt * 0.6);
+                       bg.moveTo(x, y - hgt * 0.6); bg.lineTo(x, y + hgt); }
+      bg.stroke();
+    }
+    bg.shadowBlur = 0;
+  }
+  // fagulhas acesas nos vértices da estrela, girando com ela
+  bg.save(); bg.globalCompositeOperation = 'lighter';
+  for (const [vx, vy] of starPts){
+    const vg = bg.createRadialGradient(vx, vy, 0, vx, vy, R * 0.14);
+    vg.addColorStop(0, 'rgba(240,230,255,' + glowA * 0.85 + ')');
+    vg.addColorStop(0.4, 'rgba(168,85,255,' + glowA * 0.40 + ')');
+    vg.addColorStop(1, 'rgba(120,60,255,0)');
+    bg.fillStyle = vg;
+    bg.beginPath(); bg.arc(vx, vy, R * 0.14, 0, Math.PI * 2); bg.fill();
+  }
+  bg.restore();
+  // luz do pentagrama subindo e banhando ela por baixo
+  bg.save(); bg.globalCompositeOperation = 'lighter';
+  const beamTop = heroY() - mainSize() * 0.72;
+  const beam = bg.createLinearGradient(0, cy, 0, beamTop);
+  beam.addColorStop(0, 'rgba(160,80,255,' + glowA * 0.30 + ')');
+  beam.addColorStop(0.55, 'rgba(90,90,255,' + glowA * 0.11 + ')');
+  beam.addColorStop(1, 'rgba(90,90,255,0)');
+  bg.fillStyle = beam;
+  bg.beginPath();
+  bg.moveTo(cx - R * 0.72, cy);
+  bg.lineTo(cx - R * 0.36, beamTop);
+  bg.lineTo(cx + R * 0.36, beamTop);
+  bg.lineTo(cx + R * 0.72, cy);
+  bg.closePath(); bg.fill();
+  bg.restore();
+  bg.restore();
+}
+function drawDemonBack(){
+  // só a aura da possuída atrás dela — asas, chifres e olhos são
+  // peças 3D presas ao corpo (ver attachGroup), girando junto
+  const m = cats[0];
+  if (!m || demonK <= 0.01 || bwStrobeAt(audio.currentTime)) return;
+  const cx = m.x, cy = m.y, sz = m.size;
+  bg.save();
+  bg.globalCompositeOperation = 'lighter';
+  const aura = bg.createRadialGradient(cx, cy, 0, cx, cy, sz * 1.25);
+  aura.addColorStop(0, 'rgba(150,70,255,' + demonK * (0.30 + beatPulse * 0.20) + ')');
+  aura.addColorStop(0.6, 'rgba(180,0,30,' + demonK * 0.14 + ')');
+  aura.addColorStop(1, 'rgba(120,0,20,0)');
+  bg.fillStyle = aura;
+  bg.beginPath(); bg.arc(cx, cy, sz * 1.25, 0, Math.PI * 2); bg.fill();
+  bg.restore();
+}
+function drawShadowsAndStreaks(){
+  for (const s of streaks){
+    bg.strokeStyle = 'hsla(' + s.hue + ',100%,65%,' + s.life * 0.35 + ')';
+    bg.lineWidth = s.w; bg.lineCap = 'round';
+    bg.beginPath(); bg.moveTo(s.x1, s.y1); bg.lineTo(s.x2, s.y2); bg.stroke();
+  }
+  for (const c of cats){
+    if (c.orbK > 0.5 || c.spawnDelay > 0) continue;
+    // sombra macia em camadas (contato + penumbra), quente na galeria
+    for (const [k, a] of [[1.25, 0.07], [0.95, 0.10], [0.62, 0.14]]){
+      bg.fillStyle = darkK > 0.5
+        ? 'rgba(255,20,40,' + a * (0.6 + beatPulse * 0.5) + ')'
+        : 'rgba(74,62,44,' + a + ')';
+      bg.beginPath();
+      const sw = (c.main && poseStanding())
+        ? 0.34 + 0.30 * Math.abs(Math.sin(c.angle - STAND_ANGLE)) : 0.46;
+      bg.ellipse(c.x, c.y + c.size*0.48, c.size * sw * k, c.size * 0.075 * k, 0, 0, Math.PI*2);
+      bg.fill();
+    }
+  }
+}
+function drawSpriteCat(c){ // reserva enquanto o 3D não chegou
+  if (!spriteReady || c.orbK > 0.45 || c.spawnDelay > 0) return;
+  const age = musicNow - c.born;
+  const pop = age < 0.32 ? 0.3 + 0.7 * (1 - Math.pow(1 - age/0.32, 3)) * 1.12 : 1;
+  const w = c.size, h = c.size * (sprite.naturalHeight / sprite.naturalWidth);
+  const cosA = Math.cos(c.angle);
+  const sx = Math.sign(cosA) * Math.pow(Math.abs(cosA), 0.38);
+  const standS = c.main && poseStanding();
+  const bob = standS ? 0 : Math.sin(musicNow * (madness ? 3.6 : 1.0) + c.bobPhase) * (madness ? 7 : 2.5);
+  bg.save();
+  bg.translate(c.x, c.y + bob - (standS ? c.size * 0.06 : 0));
+  bg.rotate(c.tilt); // reserva nunca inclina: de pé é nas quatro patas
+  bg.scale(sx * pop * (1 + c.punch * 0.18 + c.squashX), pop * (1 + c.squashY));
+  const img = spriteVariants[c.variant % spriteVariants.length] || sprite;
+  const bwSprite = c.main ? bwStrobeAt(audio.currentTime) : null;
+  const SKIN_FILTER = { wire: 'invert(0.85) hue-rotate(70deg) saturate(3)', branca: 'brightness(3.2) saturate(0.1)',
+    verde: 'hue-rotate(95deg) saturate(3.2) brightness(1.25)', diabo: 'brightness(0.12)',
+    roxo: 'hue-rotate(255deg) saturate(3.4) brightness(1.3)', vermelha: 'hue-rotate(-35deg) saturate(3.6) brightness(1.15)',
+    galaxia: 'hue-rotate(230deg) saturate(2.6) brightness(0.85)', azul: 'hue-rotate(185deg) saturate(3.2) brightness(1.2)',
+    dourada: 'hue-rotate(28deg) saturate(3) brightness(1.35)', natural: 'none' };
+    if (bwSprite) bg.filter = bwSprite === 'branco' ? 'brightness(0)' : 'brightness(12) saturate(0)';
+    else if (c.skin) bg.filter = SKIN_FILTER[c.skin] || 'none';
+    else if ((c.main && form === 'luz') || c.lightForm){
+    bg.globalCompositeOperation = 'lighter';
+    bg.filter = 'brightness(4) saturate(0.25)';
+  } else if (c.silhouette) bg.filter = 'brightness(0)';
+  bg.drawImage(img, -w/2, -h/2, w, h);
+  bg.filter = 'none';
+  bg.restore();
+}
+
+/* ---------- física dos gatos (relógio da música: congela na paradinha) ---------- */
+function updateCat(c, dt){
+  c.prevX = c.x; c.prevY = c.y;
+  const speedF = !madness ? 1 : (0.22 + intensity * 1.05);
+  // giro do principal = relógio da música, exato; no começo o ângulo
+  // já vem calculado do tempo da faixa (introPhaseAt) — não integra
+  // por cima, senão adianta um frame em relação à voz
+  if (c.main && !(madness && introPhaseAt(audio.currentTime))) c.angle += c.spin * dt;
+  else if (!c.main && c.mode !== 'glass' && c.mode !== 'divino') c.angle += c.spin * speedF * dt; // divino: ângulo do relógio da faixa
+  c.tumble += c.tumbleSpeed * speedF * dt;
+  c.punch = Math.max(0, c.punch - dt * 5.5);
+  const decay = dt * 6.5;
+  c.squashX += (0 - c.squashX) * Math.min(1, decay);
+  c.squashY += (0 - c.squashY) * Math.min(1, decay);
+  if (!madness) return;
+  c.modeT += dt;
+  if (c.spawnDelay > 0){ // ainda dentro do principal, prestes a sair dele
+    c.spawnDelay -= dt;
+    if (cats[0] && !c.main){ c.x = cats[0].x; c.y = cats[0].y; }
+    return;
+  }
+  const m = c.size * 0.34;
+  if (!c.main && c.mode !== 'return'){
+    c.life -= lifeDt; // pico é breve no tempo da faixa: acabou, volta pro pentagrama
+    if (c.life <= 0) startReturn(c);
+  }
+  if (c.mode === 'divino'){
+    /* Vindo pra tela: crescimento EXPONENCIAL (perspectiva de verdade:
+       pequenininho por um tempo, depois grandão de repente), do ponto
+       onde ela está em direção ao centro da tela, girando horário.
+       No fim passa pela câmera e some — e já vem o próximo. */
+    // progresso direto do relógio da faixa: frame lento não atrasa o
+    // túnel nem achata os tamanhos (catch-up já nasce no tamanho certo)
+    const elapsed = c.divinoBirth !== undefined
+      ? Math.max(0, audio.currentTime - c.divinoBirth) : c.modeT;
+    const k = Math.min(1, elapsed / (c.divinoDur || DIVINO_DUR));
+    if (c.divinoAngle0 !== undefined) c.angle = c.divinoAngle0 + c.spin * elapsed;
+    const minS = 20, maxS = Math.max(W, H) * 1.12;
+    c.size = minS * Math.pow(maxS / minS, Math.pow(k, 1.15)); // cresce visível e toma a tela no fim do voo
+    c.baseSize = c.size;
+    const ease = k * k * (3 - 2 * k);
+    // bem no centro, sem espiral lateral: pequena onde ela está,
+    // crescendo em linha reta pra câmera até tomar a tela
+    c.x = heroX();
+    c.y = heroY() + (H * 0.47 - heroY()) * ease;
+    c.tilt = Math.sin(k * Math.PI * 2) * 0.06;
+    if (k >= 1){
+      c.dead = true; // tomou a tela e sumiu: já vem a próxima skin
+      shake = Math.max(shake, REDUCED ? 0 : 4);
+    }
+  } else if (c.mode === 'kaleido'){
+    c.kaleidoA += dt * 1.35; // mandala girando
+    const R = Math.min(W, H) * (0.30 + 0.045 * Math.sin(musicNow * 2.6));
+    c.x = heroX() + Math.cos(c.kaleidoA) * R;
+    c.y = heroY() - mainSize() * 0.18 + Math.sin(c.kaleidoA) * R * 0.86;
+    c.size = mainSize() * (0.46 + 0.10 * Math.sin(musicNow * 3.4 + c.kaleidoA * 3));
+    c.tilt = Math.sin(c.kaleidoA) * 0.35;
+  } else if (c.mode === 'advance'){
+    const k = Math.min(1, c.modeT / (c.trickDur || 3.4));
+    const ease = k * k * (3 - 2 * k);
+    c.x = heroX(); c.y = heroY() - mainSize() * 0.10 * ease;
+    c.size = mainSize() * (1 + ease * 1.15); // crescendo pra cima da câmera
+    c.angle = STAND_ANGLE; c.spin = 0;       // de frente encarando, sem girar: avança
+    if (Math.random() < 0.7) spawnParticle(c.x + (Math.random()-0.5)*c.size*1.4,
+      c.y + (Math.random()-0.5)*c.size, (musicNow * 160) % 360);
+    if (c.modeT > c.trickDur){ standing = false; startReturn(c); }
+  } else if (c.mode === 'hero'){
+    return; // palco: posição e giro vêm do loop, no relógio da música
+  } else if (c.mode === 'lightball'){
+    // BOLA DE LUZ: encolhe virando luz, ricocheteia em todos os cantos
+    // e lados do celular com rastro, e no fim volta a ser gato
+    // LUZ ROXA NA PROPORÇÃO DO GATO (rodada 10): nada de bolinhazinha —
+    // o corpo inteiro dela em luz roxa quicando, girando sem parar
+    c.orbK = 0;
+    if (c.main && form !== 'roxa') setForm('roxa', c.trickDur + 0.4);
+    if (!c.main && c.mesh && purpleMat) c.mesh.material = purpleMat;
+    c.spin = CW * 13.5;
+    c.size = c.main ? mainSize() : c.baseSize;
+    const r = Math.max(34, c.size * 0.42);
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    let hitX = false, hitY = false;
+    if (c.x < r){ c.x = r; c.vx = Math.abs(c.vx) * 1.01; hitX = true; }
+    if (c.x > W - r){ c.x = W - r; c.vx = -Math.abs(c.vx) * 1.01; hitX = true; }
+    if (c.y < r){ c.y = r; c.vy = Math.abs(c.vy) * 1.01; hitY = true; }
+    if (c.y > H - r){ c.y = H - r; c.vy = -Math.abs(c.vy) * 1.01; hitY = true; }
+    if (hitX || hitY){
+      const corner = hitX && hitY; // porrada bem no canto do celular
+      impactFX(c.x, c.y, corner ? 1.25 : 0.8, (musicNow * 140) % 360, corner);
+      burst(c.x, c.y, corner ? 30 : 16, (musicNow * 140) % 360);
+      shake = Math.max(shake, REDUCED ? 0 : corner ? 13 : 7);
+      c.squashX = 0; c.squashY = 0; // sem amassar/travar: bate e continua girando
+      if (navigator.vibrate) navigator.vibrate(corner ? 40 : 18);
+    }
+    c.orbTrail.unshift({ x: c.x, y: c.y });
+    if (c.orbTrail.length > 26) c.orbTrail.pop();
+    if (Math.random() < 0.85) spawnParticle(c.x + (Math.random()-0.5)*c.size, c.y + (Math.random()-0.5)*c.size, 275);
+    if (c.main && c.modeT > c.trickDur){
+      // a bolinha EXPLODE no enxame de silhuetas e ele volta gato de
+      // luz girando rápido (a sequência exata do vídeo da galeria)
+      spawnSwarm(c.x, c.y);
+      assignMode(c, false, 'lightcat'); // volta gato de luz batendo na tela
+    }
+  } else if (c.mode === 'lightcat'){
+    // luz pura ricocheteando: cantos, lados, embaixo — e investidas
+    // na FRENTE da câmera (cresce de repente e volta), sem crack
+    c.frontK = Math.pow(Math.max(0, Math.sin(c.modeT * 3.9 + 0.6)), 3);
+    c.size = mainSize() * (0.92 + c.frontK * 0.95);
+    c.baseSize = mainSize();
+    const m2 = Math.max(30, c.size * 0.30);
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    let hitX = false, hitY = false;
+    if (c.x < m2){ c.x = m2; c.vx = Math.abs(c.vx) * 1.01; hitX = true; }
+    if (c.x > W - m2){ c.x = W - m2; c.vx = -Math.abs(c.vx) * 1.01; hitX = true; }
+    if (c.y < m2){ c.y = m2; c.vy = Math.abs(c.vy) * 1.01; hitY = true; }
+    if (c.y > H - m2 * 0.8){ c.y = H - m2 * 0.8; c.vy = -Math.abs(c.vy) * 1.01; hitY = true; }
+    if (hitX || hitY){
+      const corner = hitX && hitY;
+      c.squashX = 0; c.squashY = 0; c.spin = CW * 13.5; // brilhante embaixo: sem amassar, continua girando
+      impactFX(c.x, c.y, corner ? 1.2 : 0.85, 48);
+      shake = Math.max(shake, REDUCED ? 0 : corner ? 12 : 7);
+      if (navigator.vibrate) navigator.vibrate(corner ? 36 : 16);
+    }
+    if (Math.random() < 0.8) spawnParticle(c.x, c.y, 48);
+  } else if (c.mode === 'demon'){
+    // ETHEL POSSUÍDA: levita grande sobre o pentagrama, girando horário
+    // devagar e encarando, com investidas pra cima da câmera no beat
+    demonK = Math.min(1, demonK + dt * 2.4);
+    const tx = heroX() + Math.sin(musicNow * 1.7) * W * 0.05;
+    const ty = heroY() - mainSize() * 0.34 + Math.cos(musicNow * 2.3) * 12;
+    const k = Math.min(1, dt * 2.6);
+    c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
+    const lunge = 1 + beatPulse * 0.16;
+    c.size += (mainSize() * 1.28 * lunge - c.size) * Math.min(1, dt * 5);
+    c.baseSize = mainSize();
+    c.spin += (CW * 10.5 - c.spin) * Math.min(1, dt * 2.2); // possuída rodando rápido, sem trava
+    c.tilt = Math.sin(musicNow * 3.1) * 0.09;
+    if (Math.random() < 0.6)
+      spawnParticle(c.x + (Math.random()-0.5) * c.size, c.y + c.size * 0.4, 0);
+    if (c.modeT > c.trickDur){ // a possessão passa, ela volta
+      setVariant(c, c.prevVariant || 0);
+      startReturn(c);
+    }
+  } else if (c.mode === 'return'){
+    const tx = heroX(), ty = c.main ? heroY() : heroY() + mainSize() * 0.35;
+    const ts = c.main ? mainSize() : 8;
+    const k = Math.min(1, dt * (c.main ? 3.4 : 4.8));
+    c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
+    c.size += (ts - c.size) * Math.min(1, k * 1.6);
+    c.tilt += (0 - c.tilt) * k; c.tumble += (0 - c.tumble) * k;
+    if (c.main) c.spin += (CW * ((audio.currentTime < 5.99 || isRespiro(audio.currentTime)) ? trackEnergy : Math.max(10.5, trackEnergy)) - c.spin) * k;
+    if (Math.hypot(tx - c.x, ty - c.y) < (c.main ? 7 : 30) &&
+        Math.abs(ts - c.size) < (c.main ? 9 : 26)){
+      if (c.main){ c.mode = 'hero'; c.x = tx; c.y = ty; c.size = c.baseSize = mainSize(); }
+      else c.dead = true;
+    }
+  } else if (c.mode === 'glass'){
+    if (c.phase === 'approach'){
+      const k = Math.min(1, c.modeT / c.dur);
+      const ease = k * k * k;                       // acelera pra cima da câmera
+      c.x = c.fromX + (c.targetX - c.fromX) * ease;
+      c.y = c.fromY + (c.targetY - c.fromY) * ease;
+      c.size = c.fromSize * Math.pow(c.finalSize / c.fromSize, ease);
+      const ak = k * k * (3 - 2 * k);
+      c.angle = c.startAngle + (c.frontAngle - c.startAngle) * ak;
+      c.tilt = c.startTilt * (1 - ak);
+      if (k >= 1){                                  // PÁ! cara esmagada no vidro
+        c.phase = 'stuck'; c.modeT = 0;
+        c.x = c.targetX; c.y = c.targetY; c.size = c.finalSize;
+        c.angle = c.frontAngle; c.tilt = 0;
+        c.squashX = 0.42; c.squashY = -0.30;        // espalha no vidro
+        shake = Math.max(shake, REDUCED ? 0 : 17);
+        flashes.push({ hue: roomHue, a: REDUCED ? 0.06 : 0.16 });
+        impactFX(c.x, c.y, 1.5, (c.variant * 51 + roomHue) % 360, false);
+        if (navigator.vibrate) navigator.vibrate(35);
+      }
+    } else if (c.phase === 'stuck'){
+      const k = Math.min(1, c.modeT / c.stickDur);
+      c.y = c.targetY + 30 * k * k;                 // escorrega vidro abaixo
+      c.tilt = c.peelDir * 0.17 * k;                // descolando de um lado
+      c.squashX = 0.42 * (1 - 0.4 * k);
+      c.squashY = -0.30 * (1 - 0.35 * k);
+      c.size = c.finalSize * (1 - 0.03 * k);
+      if (k >= 1){
+        c.phase = 'peel'; c.modeT = 0;
+        c.vy = 30; c.vx = c.peelDir * 70;
+        c.spin = CW * (9.5 + Math.random() * 3.5); // desgruda girando horário rápido
+      }
+    } else {                                        // desgrudou: cai encolhendo
+      c.vy += 1080 * dt;
+      c.x += c.vx * dt; c.y += c.vy * dt;
+      c.angle += c.spin * dt;
+      c.tilt += c.peelDir * 1.4 * dt;
+      c.size *= Math.pow(0.15, dt);
+      if (c.modeT > 0.72 || c.y > H + 40){
+        c.size = c.baseSize;
+        c.x = Math.max(50, Math.min(W - 50, c.x));
+        c.y = Math.max(60, Math.min(H - 90, c.y));
+        if (c.main || c.life <= 0) startReturn(c); // desgrudou e volta pro palco
+        else { assignMode(c, false, 'fly'); c.vy = -Math.abs(c.vy) - 120; }
+      }
+    }
+  } else if (c.mode === 'corner'){
+    if (c.phase === 'hit'){
+      c.squashX = c.hitSquashX; c.squashY = c.hitSquashY; // fica amassado no canto
+      if (c.modeT > 0.15){
+        if (c.main && c.hitsLeft <= 0) startReturn(c);
+        else { c.phase = 'travel'; c.modeT = 0; pickCornerTarget(c); }
+      }
+    } else {
+      const step = (0.45 + intensity * 0.75) * dt;
+      const dx = c.targetX - c.x, dy = c.targetY - c.y;
+      const dist = Math.hypot(dx, dy);
+      const stepLen = Math.hypot(c.vx, c.vy) * step;
+      if (dist <= stepLen + 3){
+        c.x = c.targetX; c.y = c.targetY;
+        const wallX = c.targetX < W * 0.2 || c.targetX > W * 0.8;
+        const wallY = c.targetY < H * 0.2 || c.targetY > H * 0.8;
+        if (wallX && wallY){ c.hitSquashX = -0.34; c.hitSquashY = 0.26; }       // canto
+        else if (wallX){ c.hitSquashX = -0.40; c.hitSquashY = 0.24; }           // parede
+        else { c.hitSquashX = 0.38; c.hitSquashY = -0.30; }                     // teto/chão
+        c.squashX = c.hitSquashX; c.squashY = c.hitSquashY;
+        c.phase = 'hit'; c.modeT = 0; c.hitsLeft--;
+        c.spin = CW * Math.abs(c.spin) * 1.05; // bate e continua horário
+        shake = Math.max(shake, REDUCED ? 0 : 8);
+        impactFX(c.x, c.y, 0.9, (c.variant * 51 + roomHue) % 360, false);
+      } else {
+        c.x += c.vx * step; c.y += c.vy * step;
+      }
+    }
+  } else if (c.mode === 'fly' || c.mode === 'balloon'){
+    c.x += c.vx * dt * (0.35 + intensity * 0.85);
+    c.y += c.vy * dt * (0.35 + intensity * 0.85);
+    c.vy += Math.sin(musicNow * 2.1 + c.bobPhase) * 150 * dt;
+    if (c.mode === 'balloon'){
+      c.vy -= 130 * dt;                             // flutua subindo
+      c.vy = Math.max(-260, c.vy);
+      const inflate = 0.5 + 0.5 * Math.sin(musicNow * 2.3 + c.bobPhase);
+      c.size = c.baseSize * (1 + (c.main ? 0.55 : 0.85) * inflate * intensity); // infla
+      if (inflate > 0.985 && Math.random() < 0.5){  // estoura e murcha
+        burst(c.x, c.y, 22, (c.variant * 51 + roomHue) % 360);
+        c.bobPhase += Math.PI;
+        c.vy = 190;
+      }
+    }
+    const hitHue = (c.variant * 51 + roomHue) % 360;
+    if (c.x < m){ c.x = m; c.vx = Math.abs(c.vx);
+      c.squashX = -0.38; c.squashY = 0.22; impactFX(c.x, c.y, 0.55, hitHue, false); }
+    if (c.x > W - m){ c.x = W - m; c.vx = -Math.abs(c.vx);
+      c.squashX = -0.38; c.squashY = 0.22; impactFX(c.x, c.y, 0.55, hitHue, false); }
+    if (c.y < m){ c.y = m; c.vy = Math.abs(c.vy);
+      c.squashX = 0.36; c.squashY = -0.30; impactFX(c.x, c.y, 0.55, hitHue, false); }
+    if (c.y > H - m){ c.y = H - m; c.vy = -Math.abs(c.vy);
+      c.squashX = 0.36; c.squashY = -0.30; impactFX(c.x, c.y, 0.55, hitHue, false); }
+  } else if (c.mode === 'fall'){
+    c.vy += 1150 * dt * (0.4 + intensity * 0.8);
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    const floorY = H - c.size * 0.36;
+    if (c.y > floorY){
+      c.y = floorY;
+      if (Math.abs(c.vy) > 240){
+        c.squashX = 0.42; c.squashY = -0.34;        // quica amassado no chão
+        impactFX(c.x, c.y + c.size * 0.3, 0.7, (c.variant * 51 + roomHue) % 360, false);
+      }
+      c.vy = -Math.abs(c.vy) * 0.74;
+      if (Math.abs(c.vy) < 170) c.vy = -(330 + Math.random() * 330) * (0.5 + intensity * 0.7);
+    }
+    if (c.x < m){ c.x = m; c.vx = Math.abs(c.vx); c.squashX = -0.34; c.squashY = 0.2; }
+    if (c.x > W - m){ c.x = W - m; c.vx = -Math.abs(c.vx); c.squashX = -0.34; c.squashY = 0.2; }
+    if (c.y < m){ c.y = m; c.vy = Math.abs(c.vy); c.squashX = 0.34; c.squashY = -0.28; }
+  } else if (c.mode === 'swarm'){
+    c.x += c.vx * dt * (0.4 + intensity * 0.9);
+    c.y += c.vy * dt + Math.sin(musicNow * 7 + c.bobPhase) * 60 * dt;
+    if (c.x < -90) c.x = W + 90;
+    if (c.x > W + 90) c.x = -90;
+    c.y = Math.max(40, Math.min(H - 40, c.y));
+  } else if (c.mode === 'zoom'){
+    c.size *= Math.pow(2.6, dt * (0.35 + intensity));   // vem pra cima da câmera
+    if (c.main){ c.x += (heroX() - c.x) * dt * 2; c.y += (heroY() - c.y) * dt * 2; }
+    else { c.x += c.vx * dt; c.y += c.vy * dt; }
+    const front = nearestFront(c.angle);                // encara gigante
+    c.angle += (front - c.angle) * Math.min(1, dt * 1.6);
+    if (c.size > Math.max(W, H) * 1.15){                // passou pela câmera
+      if (c.main){ // renasce pequeno no pentagrama e volta ao tamanho do palco
+        c.x = heroX(); c.y = heroY(); c.size = mainSize() * 0.35;
+        startReturn(c);
+      } else {
+        c.baseSize = mainSize() * (0.26 + Math.random() * 0.36);
+        c.size = c.baseSize; c.mode = 'fly'; c.phase = '';
+        c.x = Math.random() * W; c.y = Math.random() * H * 0.8;
+        const a = Math.random() * Math.PI * 2, sp = 160 + Math.random() * 280;
+        c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp;
+      }
+    }
+  } else if (c.mode === 'orbit'){
+    const main = cats[0];
+    c.orbitA += c.orbitSpeed * dt * (0.3 + intensity);
+    c.x = main.x + Math.cos(c.orbitA) * c.orbitR;
+    c.y = main.y + Math.sin(c.orbitA) * c.orbitR * 0.72;
+  }
+  if (c.main && c.trickDur && c.modeT > c.trickDur && c.mode !== 'return')
+    startReturn(c); // truque acabou: volta a girar sozinho sobre o pentagrama
+  // rastro dos gatos rápidos
+  const spd = Math.hypot(c.x - c.prevX, c.y - c.prevY);
+  if (spd > 9 && intensity > 0.6 && c.mode !== 'glass' && c.mode !== 'divino'){
+    streaks.push({ x1: c.prevX, y1: c.prevY, x2: c.x, y2: c.y,
+      life: 0.55, w: Math.max(1.5, c.size * 0.09), hue: (c.variant * 51 + roomHue) % 360 });
+    if (streaks.length > 160) streaks.shift();
+  }
+}
+function syncGroup(c){
+  if (!c.group) return;
+  // gato SOME de verdade: bolinha de luz cheia ou explosão do fim
+  c.group.visible = !(c.orbK > 0.96) && !(c.main && form === 'gone');
+  if (!c.group.visible) return;
+  const age = musicNow - c.born;
+  const pop = c.mode === 'divino' ? 1 : // divino já nasce pequenininho por design
+    age < 0.32 ? 0.3 + 0.7 * (1 - Math.pow(1 - age/0.32, 3)) * 1.12 : 1;
+  // DE PÉ NAS QUATRO PATAS: morph 0 do próprio modelo, orientação
+  // natural, patas direto no chão e rabo atrás — nada de inclinar.
+  // DEITADO: morph 1 (loaf). Corte seco entre os dois, mesma escala
+  // (é o mesmo gato: de pé ele fica mais alto e mais estreito).
+  const stand = c.main && poseStanding() &&
+    ['hero','fly','balloon','fall','advance'].indexOf(c.mode) >= 0 ? 1 : 0;
+  const bob = c.mode === 'glass' || c.mode === 'divino' || stand ? 0 :
+    Math.sin(musicNow * (madness ? 3.6 : 1.0) + c.bobPhase) * (madness ? 6 : 2.5) * (c.main ? 0.6 : 1);
+  const orbShrink = Math.max(0.001, 1 - c.orbK); // virando luz, o corpo some inteiro
+  const spawnShrink = c.spawnDelay > 0 ? 0.01 : 1;
+  const yaw = c.angle;
+  // de lado o corpo de pé é comprido: encolhe um pouco pra caber na tela
+  const fit = 1; // proporção ÚNICA em qualquer ângulo (rodada 10): sem encolher de lado
+  const s = (c.size / modelH) * pop * orbShrink * spawnShrink * fit;
+  // base alinhada: de pé é mais alto, então o centro sobe metade da
+  // diferença e as patas pousam onde o deitado pousava (direto no piso)
+  const standLift = stand && poseBoxes
+    ? (poseBoxes.stand.size.y - poseBoxes.lie.size.y) / modelH * c.size * 0.5 * fit : 0;
+  c.group.position.set(c.x - W/2, H/2 - (c.y + bob) + standLift,
+    c.mode === 'glass' ? 460 : c.mode === 'zoom' ? 320 : c.mode === 'corner' ? 90 :
+    c.mode === 'divino' ? 700 - Math.min(600, c.size * 0.6) : // a pequenininha nasce NA FRENTE da grandona saindo
+    c.mode === 'lightcat' ? 300 * (c.frontK || 0) : 0);
+  c.group.scale.set((c.mirror || 1) * s * (1 + c.punch * 0.16 + c.squashX),
+                    s * (1 + c.punch * 0.10 + c.squashY), s);
+  c.group.rotation.z = -c.tilt - (madness && !stand ? Math.sin(musicNow * 4.4 + c.bobPhase) * 0.07 * intensity : 0);
+  c.spinGroup.rotation.y = yaw; // ângulo desce = giro horário
+  c.spinGroup.rotation.x = c.tumble - 0.045; // sem pitch de pose: de pé é nas patas
+  if (poseBoxes && c.modelClone){
+    const pose = stand ? poseBoxes.stand : poseBoxes.lie;
+    c.modelClone.position.set(-pose.center.x, -pose.center.y, -pose.center.z);
+  }
+  if (c.mesh && c.mesh.morphTargetInfluences)
+    c.mesh.morphTargetInfluences[0] = stand ? 0 : 1 - c.punch * 0.05;
+  // demônio/olhos presos ao corpo: crescem com a possessão, asas
+  // batem, e tudo gira junto porque é filho do grupo que gira
+  const strobing = !!bwStrobeAt(audio.currentTime);
+  if (c.demonGroup){
+    const on = c.main && demonK > 0.02 && !strobing;
+    c.demonGroup.visible = on;
+    if (on){
+      const ds = 0.45 + demonK * 0.55;
+      c.demonGroup.scale.set(ds, ds, ds);
+      const flap = Math.sin(musicNow * 7.4) * 0.38 + beatPulse * 0.22;
+      for (const w of c.wings || []){
+        w.pivot.rotation.z = w.sgn * (0.16 + flap);      // batida da asa
+        w.pivot.rotation.y = w.sgn * (-0.38 - flap * 0.35);
+      }
+    }
+  }
+  if (c.eyeGroup){
+    const devilEyes = c.skin === 'diabo' || (c.main && demonK > 0.25 && !strobing);
+    c.eyeGroup.visible = !!devilEyes;
+    if (devilEyes){
+      const es = 1 + beatPulse * 0.35;
+      c.eyeGroup.scale.set(es, es, es);
+    }
+  }
+}
+
+/* ---------- frente: partículas, sílabas, flashes ---------- */
+function drawFg(dt){
+  fg.clearRect(0, 0, W, H);
+  if (bwStrobeAt(audio.currentTime)) return; // estrobo puro: nada na frente da silhueta
+  particles = particles.filter(p => p.life > 0);
+  fg.save(); fg.globalCompositeOperation = 'lighter';
+  for (const p of particles){
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 60 * dt; p.life -= p.decay * dt;
+    fg.fillStyle = 'hsla(' + p.hue + ',100%,60%,' + Math.max(p.life,0) * 0.85 + ')';
+    fg.beginPath(); fg.arc(p.x, p.y, p.r, 0, Math.PI*2); fg.fill();
+  }
+  fg.restore();
+  // anéis de impacto (parede, canto, chão, vidro)
+  rings = rings.filter(r => r.life > 0);
+  fg.save(); fg.globalCompositeOperation = 'lighter';
+  for (const r of rings){
+    r.r += r.vr * dt; r.life -= dt * 2.4;
+    if (r.life <= 0) continue;
+    fg.strokeStyle = 'hsla(' + r.hue + ',100%,68%,' + r.life * 0.75 + ')';
+    fg.lineWidth = Math.max(1, r.w * r.life);
+    fg.beginPath(); fg.ellipse(r.x, r.y, r.r, r.r * r.flat, 0, 0, Math.PI * 2); fg.stroke();
+  }
+  fg.restore();
+  // BOLA DE LUZ: núcleo branco, halo colorido e rastro luminoso
+  // GATO DE LUZ: halo branco/amarelo em volta do corpo emissivo
+  for (const m of cats){
+    if (!((m.main && form === 'luz') || m.lightForm) || m.orbK >= 0.5) continue;
+    const R = m.size * (0.95 + beatPulse * 0.14);
+    fg.save(); fg.globalCompositeOperation = 'lighter';
+    const hg = fg.createRadialGradient(m.x, m.y, 0, m.x, m.y, R);
+    hg.addColorStop(0, 'rgba(255,248,214,' + (0.42 + beatPulse * 0.18) + ')');
+    hg.addColorStop(0.55, 'rgba(255,214,110,0.20)');
+    hg.addColorStop(1, 'rgba(255,190,60,0)');
+    fg.fillStyle = hg;
+    fg.beginPath(); fg.arc(m.x, m.y, R, 0, Math.PI * 2); fg.fill();
+    fg.restore();
+  }
+  // GALÁXIA / LUZ ROXA: nebulosa + estrelas girando no corpo dela
+  if (cats[0] && (form === 'galaxia' || form === 'roxa') && cats[0].orbK < 0.5){
+    const m = cats[0], gal = form === 'galaxia';
+    fg.save(); fg.globalCompositeOperation = 'lighter';
+    const R = m.size * (gal ? 1.55 : 0.85); // AURA de nebulosa em volta dela, não só textura
+    const ng = fg.createRadialGradient(m.x, m.y, 0, m.x, m.y, R);
+    const gh = (musicNow * 70) % 360; // aura ciclando cor: roxo ciano verde rosa azul
+    ng.addColorStop(0, gal ? 'hsla(' + gh + ',100%,78%,0.55)' : 'rgba(220,170,255,0.50)');
+    ng.addColorStop(0.45, gal ? 'hsla(' + ((gh + 70) % 360) + ',100%,58%,0.40)' : 'rgba(150,60,255,0.34)');
+    ng.addColorStop(1, 'rgba(40,10,120,0)');
+    fg.fillStyle = ng; fg.beginPath(); fg.arc(m.x, m.y, R, 0, Math.PI*2); fg.fill();
+    for (let i = 0; i < (gal ? 90 : 34); i++){
+      const seed = i * 137.5, rr = R * 0.72 * Math.sqrt((i % 29) / 29);
+      const a = seed + musicNow * (gal ? 1.9 : 2.6) * (1 - rr / (R + 1));
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(musicNow * 3 + seed));
+      fg.fillStyle = 'rgba(255,255,255,' + tw * 0.95 + ')';
+      fg.beginPath(); fg.arc(m.x + Math.cos(a)*rr, m.y + Math.sin(a)*rr*0.82, gal ? 1.6 : 2.0, 0, Math.PI*2); fg.fill();
+    }
+    fg.restore();
+  }
+  for (const c of cats){
+    if (c.orbK <= 0.02) continue;
+    // a bolinha do protagonista é ROXA, igual à do vídeo da galeria,
+    // com poça de luz refletida no piso embaixo dela
+    const hue = c.main ? 265 + Math.sin(musicNow * 2.2) * 42
+                       : (musicNow * 140 + 90) % 360;
+    if (c.main){
+      fg.save(); fg.globalCompositeOperation = 'lighter';
+      const poolY = H * 0.88, prox = Math.max(0.25, 1 - Math.abs(poolY - c.y) / H);
+      fg.translate(c.x, poolY); fg.scale(1, 0.30);
+      const pg = fg.createRadialGradient(0, 0, 0, 0, 0, 120 * c.orbK);
+      pg.addColorStop(0, 'hsla(' + hue + ',100%,72%,' + 0.38 * prox * c.orbK + ')');
+      pg.addColorStop(1, 'hsla(' + hue + ',100%,55%,0)');
+      fg.fillStyle = pg;
+      fg.beginPath(); fg.arc(0, 0, 120 * c.orbK, 0, Math.PI * 2); fg.fill();
+      fg.restore();
+    }
+    fg.save(); fg.globalCompositeOperation = 'lighter';
+    for (let i = c.orbTrail.length - 1; i >= 0; i--){
+      const t = c.orbTrail[i], k = 1 - i / c.orbTrail.length;
+      fg.fillStyle = 'hsla(' + ((hue - i * 7) % 360) + ',100%,60%,' + k * 0.30 * c.orbK + ')';
+      fg.beginPath(); fg.arc(t.x, t.y, (c.main ? 26 : 18) * k * c.orbK, 0, Math.PI * 2); fg.fill();
+    }
+    const R = (c.main ? 58 : 42) * c.orbK * (1 + beatPulse * 0.25);
+    const g = fg.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
+    g.addColorStop(0, 'rgba(255,255,255,' + c.orbK + ')');
+    g.addColorStop(0.28, 'hsla(' + hue + ',100%,78%,' + c.orbK * 0.95 + ')');
+    g.addColorStop(0.62, 'hsla(' + hue + ',100%,55%,' + c.orbK * 0.45 + ')');
+    g.addColorStop(1, 'hsla(' + hue + ',100%,50%,0)');
+    fg.fillStyle = g;
+    fg.beginPath(); fg.arc(c.x, c.y, R, 0, Math.PI * 2); fg.fill();
+    // faíscas orbitando a bola
+    for (let i = 0; i < 5; i++){
+      const a = musicNow * 9 + i * 1.257;
+      fg.fillStyle = 'hsla(' + hue + ',100%,85%,' + c.orbK + ')';
+      fg.beginPath();
+      fg.arc(c.x + Math.cos(a) * R * 0.72, c.y + Math.sin(a) * R * 0.72, 2.6, 0, Math.PI * 2);
+      fg.fill();
+    }
+    fg.restore();
+  }
+  flashes = flashes.filter(f => f.a > 0.004);
+  if (flashes.length){
+    const f = flashes[flashes.length - 1];
+    fg.fillStyle = 'hsla(' + f.hue + ',100%,55%,' + f.a + ')';
+    fg.fillRect(-40, -40, W + 80, H + 80);
+    for (const fl of flashes) fl.a *= Math.pow(0.00005, dt);
+  }
+  if (musicNow < glitchUntil && !REDUCED){
+    fg.save();
+    fg.globalCompositeOperation = 'difference';
+    fg.fillStyle = 'rgba(255,255,255,0.85)';
+    const y = Math.random() * H;
+    fg.fillRect(0, y, W, 14 + Math.random() * 46);
+    fg.restore();
+  }
+  // GLITCH DE FATIAS: pedaços da cena inteira deslocados pros lados,
+  // com franja vermelha/ciano — o glitch do pancadão e da troca de pose
+  if (performance.now() < glitchSlicesUntil && !REDUCED){
+    fg.save();
+    const bands = 6;
+    for (let i = 0; i < bands; i++){
+      const y = Math.random() * H, h = 5 + Math.random() * 42;
+      const dx = (Math.random() - 0.5) * 2 * (14 + rgbK * 42);
+      fg.globalAlpha = 0.88;
+      fg.drawImage(bgC, 0, y * DPR, W * DPR, h * DPR, dx, y, W, h);
+      fg.drawImage(glC, 0, y * DPR, W * DPR, h * DPR, -dx * 0.7, y, W, h);
+      fg.globalCompositeOperation = 'lighter';
+      fg.fillStyle = 'rgba(255,0,70,' + 0.10 + rgbK * 0.12 + ')';
+      fg.fillRect(dx, y, W, 2);
+      fg.fillStyle = 'rgba(0,240,255,' + 0.10 + rgbK * 0.12 + ')';
+      fg.fillRect(-dx, y + h - 2, W, 2);
+      fg.globalCompositeOperation = 'source-over';
+    }
+    fg.restore();
+  }
+  // EXPLOSÃO do fim da faixa: clarão laranja tomando a tela
+  if (explosionK > 0.01){
+    fg.save(); fg.globalCompositeOperation = 'lighter';
+    const eg = fg.createRadialGradient(heroX(), heroY(), 0, heroX(), heroY(),
+      Math.max(1, Math.max(W, H) * (1.15 - Math.min(1, explosionK) * 0.35)));
+    eg.addColorStop(0, 'rgba(255,250,230,' + explosionK * 0.98 + ')');
+    eg.addColorStop(0.35, 'rgba(255,170,60,' + explosionK * 0.85 + ')');
+    eg.addColorStop(0.7, 'rgba(255,80,10,' + explosionK * 0.55 + ')');
+    eg.addColorStop(1, 'rgba(180,30,0,0)');
+    fg.fillStyle = eg;
+    fg.fillRect(-40, -40, W + 80, H + 80);
+    fg.restore();
+  }
+  /* NEGATIVO COLORIDO ⇄ FLASH: filtro CSS + tint nos canvases da cena
+     (applyColorGlitchVisual) — nada de ctx.filter aqui. */
+  if (cats[0] && cats[0].mode === 'advance'){
+    // contorno RGB dela avançando: halos vermelho/ciano/magenta deslocados
+    const m = cats[0];
+    fg.save(); fg.globalCompositeOperation = 'lighter'; fg.lineWidth = 3;
+    const offs = [[-7,0,'rgba(255,0,70,0.75)'],[7,0,'rgba(0,240,255,0.75)'],[0,-6,'rgba(255,0,255,0.55)']];
+    for (const [ox, oy, col] of offs){
+      fg.strokeStyle = col; fg.shadowColor = col; fg.shadowBlur = 16;
+      fg.beginPath();
+      fg.ellipse(m.x + ox, m.y + oy, m.size * 0.56, m.size * 0.58, 0, 0, Math.PI * 2);
+      fg.stroke();
+    }
+    fg.restore();
+  }
+  if (startPhase === 'fim'){ // só os quadrinhos + obrigado onde ela estava
+    const k = Math.min(1, (performance.now() - fimAt) / 900);
+    fg.save(); fg.globalAlpha = k;
+    fg.fillStyle = '#4a4234'; fg.textAlign = 'center';
+    fg.font = 'italic 600 ' + Math.round(Math.min(W * 0.085, 44)) + 'px Georgia, serif';
+    fg.fillText('obrigado', heroX(), heroY() + mainSize() * 0.62);
+    fg.restore();
+  }
+  /* ESTROBO COM GATINHO (rodada 14): o fundo branco/preto é
+     desenhado ATRÁS do 3D (no canvas bg, ver loop) e a silhueta
+     dela inverte junto — tela branca, gatinha preta; tela preta,
+     gatinha branca — rodando no meio a 6 Hz (12 trocas/s). Aqui
+     na frente não vai nada, pra não tingir o branco/preto puro. */
+  // TELA APAGADA do start: preto total, nada aparece
+  if (startPhase === 'preto'){
+    fg.fillStyle = '#000';
+    fg.fillRect(-60, -60, W + 120, H + 120);
+  }
+}
+
+/* ---------- loop principal ---------- */
+initGL();
+resize();
+reset();
+let last = performance.now();
+function frame(now){
+  const realDt = Math.max(0, Math.min((now - last) / 1000, 0.05)); last = now; // dt nunca negativo
+  let dt = realDt;
+  if (madness){
+    const trackT = audio.currentTime;
+    dispatchEvents(trackT);
+    frozen = false;                        // RODADA 11: nenhuma parada, nunca
+    dt = realDt;
+    lifeDt = Math.max(0, Math.min(trackT - prevLifeT, 0.25));
+    prevLifeT = trackT;
+    const sec = sectionAt(trackT);
+    section = sec[1]; intensityTarget = sec[2];
+    trackEnergy = energyAt(trackT);        // giro amarrado à energia da faixa
+    const ip = introPhaseAt(trackT);
+    introVignette = ip ? ip.vignette : Math.max(0, introVignette - dt * 3);
+    if (ip){ standing = ip.standing; standClickUntil = 0; lieClickUntil = 0; }
+    else if (!(cats[0] && cats[0].mode === 'advance')){ standing = false; standClickUntil = 0; }
+    if (ip) frameAngle = 0; // começo limpo: quadro paradinho
+    else frameAngle += dt * Math.max(2.6, trackEnergy * 0.42); // quadro gira junto, olhos presos
+    if (!frozen && dropOpen && !divinoAt(trackT) && Math.random() < 0.30 + intensity * 0.55)
+      spawnParticle(heroX() + (Math.random()-0.5) * mainSize() * 2.6,
+                    heroY() + mainSize() * 0.48); // faíscas subindo do pentagrama
+    if (!frozen && dropOpen && !divinoAt(trackT) && Math.random() < 0.20 + intensity * 0.25)
+      spawnParticle(heroX() + (Math.random()-0.5) * mainSize() * 1.8,
+                    heroY() + mainSize() * 0.48, 0); // faíscas do pentagrama
+    if (!frozen && !dropOpen && Math.random() < 0.30)
+      spawnParticle(heroX() + (Math.random()-0.5) * mainSize() * 1.5,
+                    heroY() + (Math.random()-0.5) * mainSize() * 0.8, 44); // poeira dourada no canto
+  } else {
+    frozen = false; lifeDt = 0; prevLifeT = 0;
+  }
+  if (madness){
+    // INFINITY ZOOM: enxurrada no relógio da faixa, EXATAMENTE na
+    // batida — um gato novo a cada quarto de beat entre 56,0 e
+    // 64,0s (10/s; reduced: um por beat). O nascimento é sempre
+    // DIVINO_START + n×step: frame lento/seek nunca tira da grade.
+    const tt = audio.currentTime;
+    if (tt >= DIVINO_START && tt < DIVINO_END){
+      const step = REDUCED ? 0.4 : DIVINO_INTERVAL;
+      if (nextDivinoSpawnAt < tt - step * 2 || nextDivinoSpawnAt > tt + 1)
+        nextDivinoSpawnAt = DIVINO_START + Math.ceil((tt - DIVINO_START) / step) * step; // volta pra grade
+      let guard = 0;
+      while (nextDivinoSpawnAt <= tt && guard++ < 14){
+        spawnDivinoCat(nextDivinoSpawnAt); nextDivinoSpawnAt += step; // catch-up retroativo, na grade
+      }
+      if (nextDivinoSpawnAt <= tt)
+        nextDivinoSpawnAt = DIVINO_START + Math.ceil((tt - DIVINO_START) / step) * step;
+    }
+  }
+  musicNow += dt;
+  clickRise += ((madness ? 0 : clickCount / CLICKS_TO_START) - clickRise) *
+    Math.min(1, realDt * 5.5);
+  if (dropOpen && !frozen) pentaRot += dt * 0.95; // pentagrama inteiro rodando no chão (rodada 15)
+  intensity += (intensityTarget - intensity) * Math.min(1, dt * 2.2);
+  beatPulse = Math.max(0, beatPulse - dt * 4.2);
+  lightPulse = Math.max(0, lightPulse - dt * 2.0);
+  const respiro = madness && isRespiro(audio.currentTime);
+  if (respiro) dropOpen = false; // respiro claro: pentagrama fecha, só ela devagar
+  darkK += (((dropOpen && !respiro) ? (musicNow < pastelUntil ? 0.42 : 1) : 0) - darkK) * Math.min(1, dt * 2.5); // pastel claro no drop, depois escurece; respiro clareia
+  expandK += ((musicNow < expandUntil ? 1 : 0) - expandK) * Math.min(1, dt * 2.2); // cena abrindo/fechando
+  if (colorGlitch && performance.now() >= colorGlitch.until){ colorGlitch = null; clearColorGlitchVisual(); }
+  pentaGlow += ((dropOpen ? intensity : 0) - pentaGlow) * Math.min(1, dt * 2.5);
+  if (dropOpen) pentaScale = Math.min(1, pentaScale + dt * 1.25); // pentagrama acendendo a partir da marca
+  pentaFlash = Math.max(0, pentaFlash - dt * 2.6);
+  // STROBE DE CORES da sala no pancadão: troca a cada 0,3–1s entre
+  // laranja/rosa/ciano/roxo/vermelho/amarelo (vídeo da galeria)
+  if (form === 'wire' && !frozen){ // wireframe da sala ciclando: vermelho ciano verde amarelo magenta
+    const WH = [0, 185, 55, 300]; // referência: vermelho → ciano → amarelo → magenta
+    roomHue = WH[Math.floor(musicNow * 2.2) % WH.length];
+    if (wireMat) wireMat.color.setHSL(roomHue / 360, 1, 0.62);
+  }
+  if (madness && dropOpen && !frozen && intensityTarget > 0.75 && lastTrackT >= strobeNext){
+    let h = STROBE_HUES[Math.floor(Math.random() * STROBE_HUES.length)];
+    if (h === roomHue) h = STROBE_HUES[(STROBE_HUES.indexOf(h) + 1) % STROBE_HUES.length];
+    roomHue = h;
+    strobeNext = lastTrackT + (REDUCED ? 1.3 : 0.3 + Math.random() * 0.7); // relógio da faixa
+    rgbK = Math.max(rgbK, 0.55);
+    if (wireMat) wireMat.color.setHSL(roomHue / 360, 1, 0.62); // neon acompanha
+  }
+  // ABERRAÇÃO CROMÁTICA RGB: franja vermelha/ciano no gato e na cena
+  rgbK = Math.max(0, rgbK - realDt * 3.4);
+  if (colorGlitch && colorGlitch.mode === 'negativo'){
+    /* negativo manda no filtro dos canvases; aberração espera */
+  } else if (rgbK > 0.03 && !REDUCED){
+    const o = (rgbK * 5).toFixed(1);
+    glC.style.filter = 'drop-shadow(' + o + 'px 0 rgba(255,0,70,0.55)) ' +
+      'drop-shadow(-' + o + 'px 0 rgba(0,240,255,0.55))';
+  } else if (glC.style.filter) glC.style.filter = '';
+  // forma com prazo (luz/wire/sumido) expira e volta ao normal
+  if (form !== 'normal' && !frozen && musicNow > formUntil) setForm('normal');
+  explosionK = Math.max(0, Math.min(1, explosionK) - Math.max(0, realDt) * 1.5);
+  if (form === 'luz' && !frozen && Math.random() < 0.7 && cats[0])
+    spawnParticle(cats[0].x + (Math.random() - 0.5) * cats[0].size,
+                  cats[0].y + (Math.random() - 0.5) * cats[0].size, 48);
+  if (!cats[0] || cats[0].mode !== 'demon') demonK = Math.max(0, demonK - dt * 1.8);
+  demonUniform.value = demonK * (0.82 + beatPulse * 0.18);
+  // o pentagrama inteiro gira no piso (estrela, runas e marcas)
+  for (const s of streaks) s.life -= dt * 2.6;
+  streaks = streaks.filter(s => s.life > 0);
+
+  // gato principal: herói no pentagrama, girando conforme a música —
+  // devagar no canto esparso do comecinho (tranco a cada sílaba),
+  // congelado nos silêncios (dt = 0), acelerando até a pauleira
+  const main = cats[0];
+  const ipNow = madness ? introPhaseAt(audio.currentTime) : null;
+  if (main && madness && ipNow && main.mode === 'hero'){
+    /* COMEÇO EXATO: proporcional no centro, fundo limpo, sem passeio.
+       Canto = deitada devagarzinho; silêncio = de pé imóvel encarando. */
+    const k = Math.min(1, dt * 5);
+    main.x += (heroX() - main.x) * k; main.y += (heroY() - main.y) * k;
+    main.size += (mainSize() - main.size) * k; main.baseSize = mainSize();
+    main.spin = ipNow.spin; main.tilt = 0;
+    if (ipNow.angle !== undefined) main.angle = ipNow.angle; // ângulo direto do relógio da faixa: giro JUNTO com a voz, sem atraso nem deriva
+    if (ipNow.standing) main.punch = 0; // parada de frente, imóvel
+  } else if (main && madness && main.mode === 'hero' && isRespiro(audio.currentTime)){
+    // respiro final: deitada devagar em fundo claro antes de sumir
+    const k = Math.min(1, dt * 3.6);
+    main.x += (heroX() - main.x) * k; main.y += (heroY() - main.y) * k;
+    main.size += (mainSize() - main.size) * k; main.baseSize = mainSize();
+    main.spin = CW * Math.PI * 2 * 0.5; main.tilt = 0;
+  } else if (main && madness && main.mode === 'hero'){
+    // protagonista rodopiando SOZINHA sem parar, de um lado pro outro:
+    // quanto mais agitada a música, mais rápido gira e mais passeia
+    const inZoom = divinoAt(audio.currentTime) || bwStrobeAt(audio.currentTime);
+    const sway = inZoom ? 0 : Math.min(W * 0.085, 34) * (0.35 + intensity * 0.85); // zoom/estrobo: ela fixa no centro
+    const tx = heroX() + Math.sin(musicNow * 1.85) * sway;
+    const ty = heroY() + (inZoom ? 0 : Math.cos(musicNow * 2.6) * 11 * (0.4 + intensity));
+    const k = Math.min(1, dt * 3.6);
+    main.x += (tx - main.x) * k; main.y += (ty - main.y) * k;
+    main.size += (mainSize() - main.size) * k; main.baseSize = mainSize();
+    const targetSpin = CW * Math.max(9.0, trackEnergy); // piso rápido, sem trava
+    main.spin += (targetSpin - main.spin) * Math.min(1, dt * 3.4);
+    if (Math.abs(main.spin) < 8.5) main.spin = CW * 8.5; // nunca devagar (pós-drop)
+    main.tilt = Math.sin(musicNow * 2.9) * 0.085 * (0.4 + intensity);
+  } else if (main && madness){
+    // em qualquer truque/forma pós-drop ela continua rodando rápido
+    // (exceção: avanço pra câmera do original, que avança sem girar)
+    if (main.mode !== 'advance' && Math.abs(main.spin) < 8.5 && !ipNow && !isRespiro(audio.currentTime))
+      main.spin = CW * Math.max(9.0, trackEnergy);
+  } else if (main && !madness){
+    // quieta: de pé paradinha encarando; clicando, ela SUBE um pouco
+    // a cada clique, apertando e desapertando (squash & stretch)
+    const lift = clickRise * Math.min(H * 0.15, 118);
+    main.x = heroX(); main.y = heroY() - lift;
+    main.size = main.baseSize = mainSize() * (1 + clickRise * 0.10);
+    main.angle = STAND_ANGLE; main.spin = 0; main.tilt = 0; // quieta de frente, olhando pra ele
+    const ct = (now - clickAnimAt) / 460; // cada miau: aperta e desaperta subindo
+    if (ct >= 0 && ct < 1){
+      const amp = 0.30 + clickRise * 0.16;
+      if (ct < 0.38){ // APERTA: amassa pra baixo, alarga
+        const q = Math.sin(ct / 0.38 * Math.PI * 0.5);
+        main.squashY = -amp * q; main.squashX = amp * 0.78 * q;
+        main.y += mainSize() * 0.10 * q;
+      } else {        // DESAPERTA: estica e sobe (pra cima e pra baixo)
+        const q = Math.sin((ct - 0.38) / 0.62 * Math.PI);
+        main.squashY = amp * 0.92 * q; main.squashX = -amp * 0.62 * q;
+        main.y -= mainSize() * (0.16 + clickRise * 0.10) * q;
+      }
+    } else {
+      const breathe = Math.sin(now * 0.0016) * 0.012;
+      main.squashY = breathe; main.squashX = -breathe * 0.7;
+    }
+  }
+
+  for (const c of cats) updateCat(c, dt);
+  for (let i = cats.length - 1; i > 0; i--)
+    if (cats[i].dead){ detachGroup(cats[i]); cats.splice(i, 1); }
+
+  // desenho (shake desloca as camadas 2D e a câmera 3D juntas)
+  let shX = 0, shY = 0;
+  if (shake > 0.2){
+    shX = (Math.random()-0.5) * shake; shY = (Math.random()-0.5) * shake;
+    shake *= Math.pow(0.02, realDt);
+  }
+  bg.save(); bg.translate(shX, shY);
+  drawGallery();
+  drawScorchedPentagram(); // marca chamuscada incompleta no piso, sempre (sem pedestal)
+  if (dropOpen) drawPentagram(); // só depois do pancadão — acende a partir da marca chamuscada e gira inteiro
+  drawDemonBack();
+  drawShadowsAndStreaks();
+  drawVignette();
+  if (!modelReady){
+    const sorted = cats.slice().sort((a,b) => a.y - b.y);
+    for (const c of sorted) drawSpriteCat(c);
+  }
+  // ESTROBO: fundo branco/preto ATRÁS do 3D — a silhueta dela
+  // (material invertido, ver abaixo) roda no meio ao contrário
+  const bwNow = madness ? bwStrobeAt(audio.currentTime) : null;
+  if (bwNow && modelReady){
+    bg.fillStyle = bwNow === 'branco'
+      ? 'rgba(255,255,255,' + (REDUCED ? 0.62 : 1) + ')'
+      : 'rgba(0,0,0,' + (REDUCED ? 0.62 : 1) + ')';
+    bg.fillRect(-80, -80, W + 160, H + 160);
+  } else if (bwNow && !modelReady){
+    // reserva 2D já desenhou a silhueta invertida; fundo atrás dela
+    // não dá pra repintar sem cobrir — usa o tint por cima, leve
+    bg.globalCompositeOperation = 'destination-over';
+    bg.fillStyle = bwNow === 'branco' ? '#ffffff' : '#000000';
+    bg.fillRect(-80, -80, W + 160, H + 160);
+    bg.globalCompositeOperation = 'source-over';
+  }
+  bg.restore();
+  // silhueta invertida: tela branca → gatinha preta; preta → branca
+  if (cats[0] && cats[0].mesh && (bwNow || strobeCat)){
+    if (bwNow){
+      strobeCat = bwNow === 'branco' ? 'preto' : 'branco';
+      cats[0].mesh.material = strobeCat === 'preto' ? strobeBlackMat : strobeWhiteMat;
+      if (glC.style.filter) glC.style.filter = '';
+      if (bgC.style.filter) bgC.style.filter = '';
+    } else { // saiu do estrobo: devolve o material da forma atual
+      strobeCat = null;
+      cats[0].mesh.material = form === 'luz' ? lightMat :
+        form === 'roxa' ? purpleMat : form === 'galaxia' ? galaxyMat :
+        form === 'wire' ? wireMat :
+        catMaterials[cats[0].variant % catMaterials.length];
+    }
+  }
+
+  if (renderer && scene){
+    for (const c of cats) syncGroup(c);
+    const breathe = 0.5 + 0.5 * Math.sin(musicNow * 1.6);
+    if (hemi) hemi.intensity = (1.22 + lightPulse * 0.18) * (1 - darkK) +
+      (0.82 + beatPulse * 0.30) * darkK;
+    if (keyLight){
+      keyLight.intensity = (2.15 + breathe * 0.35 + lightPulse * 1.05) * (1 - darkK) +
+        (1.05 + beatPulse * 0.55) * darkK; // spot do museu respira com o canto
+      keyLight.color.setHSL(0.09 - darkK * 0.09, 0.55 - darkK * 0.15, 0.86 - darkK * 0.06);
+    }
+    if (rimLight){
+      rimLight.intensity = 0.75 * (1 - darkK) + (1.5 + beatPulse * 0.8) * darkK;
+      rimLight.color.setHSL(0.60 - darkK * 0.60, 0.65, 0.72); // frio -> vermelho
+    }
+    if (pentaLight){
+      pentaLight.intensity = dropOpen ?
+        (1.25 + beatPulse * 1.5 + pentaFlash * 2.6) * Math.max(pentaGlow, 0.4) * pentaScale : 0;
+      pentaLight.position.set(shX, H/2 - heroY() - 120 + shY, 300); // por baixo dele
+    }
+    for (let i = 0; i < hueUniforms.length; i++)
+      hueUniforms[i].value = (madness && i > 0) ? (HUES[i] + hueShiftGlobal) % 1 : HUES[i];
+    for (const u of flashUniforms) u.value = dropOpen ? beatPulse * 0.035 : lightPulse * 0.022;
+    camera.position.x = -shX; camera.position.y = shY;
+    renderer.render(scene, camera);
+  }
+  fg.save(); fg.translate(shX, shY);
+  drawFg(dt);
+  fg.restore();
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ganchos de teste automatizado (não aparecem na tela) */
+function mainMaterialName(){
+  const mesh = cats[0] && cats[0].mesh;
+  if (!mesh) return null;
+  const mt = mesh.material;
+  if (catMaterials.length && mt === catMaterials[0]) return 'natural';
+  if (mt === lightMat) return 'luz';
+  if (mt === strobeWhiteMat) return 'estrobo-branco';
+  if (mt === strobeBlackMat) return 'estrobo-preto';
+  if (mt === wireMat) return 'wire';
+  if (mt === purpleMat) return 'roxa';
+  if (mt === galaxyMat) return 'galaxia';
+  if (mt === silhouetteMat) return 'silhueta';
+  if (skinMats) for (const k in skinMats) if (skinMats[k] === mt) return 'skin-' + k;
+  if (catMaterials.indexOf(mt) > 0) return 'variante-' + catMaterials.indexOf(mt);
+  return 'outro';
+}
+window.__oiia = {
+  state: () => ({ madness, paused, frozen, section, intensity,
+    cats: cats.length, burstCats: cats.length - 1, peakCount,
+    peakTimes: PEAK_TIMES.slice(), heroMode: cats[0] ? cats[0].mode : null,
+    trackT: audio.currentTime, modelReady,
+    audioPaused: audio.paused, rings: rings.length, cracks: 0, letters: 0,
+    glass: cats.filter(c => c.mode === 'glass').length,
+    mainAngle: cats[0] ? cats[0].angle : 0, mainSpin: cats[0] ? cats[0].spin : 0,
+    clockwise: cats[0] ? cats[0].spin < 0 : null, demonK,
+    orbs: cats.filter(c => c.mode === 'lightball').length,
+    framesLoaded: FRAME_DEFS.filter(f => f.ethel || (f.img && f.img.complete && f.img.naturalWidth)).length,
+    mainVariant: cats[0] ? cats[0].variant : 0,
+    pentagram: dropOpen, pentaScale, darkK, lightPulse, pentaRot,
+    pedestal: false, onFloor: true, scorchedPentagram: true,
+    pawY: heroY() + mainSize() * 0.5, floorHorizon: H * 0.72,
+    standing: poseStanding(), poseCount, form, mainMaterial: mainMaterialName(), roomHue, rgbK,
+    swarm: cats.filter(c => c.silhouette).length,
+    lightCats: cats.filter(c => c.lightForm).length + (form === 'luz' ? 1 : 0),
+    explosionK, mainOrbK: cats[0] ? cats[0].orbK : 0,
+    clickCount, clicksToStart: CLICKS_TO_START, startPhase,
+    blackout: startPhase === 'preto', energy: madness ? energyAt(audio.currentTime) : null,
+    spinSpeed: cats[0] ? Math.abs(cats[0].spin) : null, frameAngle,
+    mainSize: mainSize(), heroY: heroY(), glitchSlices: performance.now() < glitchSlicesUntil,
+    colorGlitchMode: colorGlitch ? colorGlitch.mode : null,
+    loop: audio.loop, fim: startPhase === 'fim', meowCount, lastMeowFreq, clickRise,
+    colorGlitch: colorGlitch ? colorGlitch.color : null,
+    introPhase: madness ? (introPhaseAt(audio.currentTime) || {}).name || null : null,
+    introVignette, spinRev: cats[0] ? Math.abs(cats[0].spin) / (Math.PI * 2) : null,
+    pastel: musicNow < pastelUntil, expandK,
+    kaleido: cats.filter(c => c.mode === 'kaleido').length,
+    advancing: !!(cats[0] && cats[0].mode === 'advance'),
+    respiro: madness && isRespiro(audio.currentTime),
+    audioReady: audio.readyState, audioDur: audio.duration || 0,
+    tintOpacity: tintEl.style.opacity, bgFilter: bgC.style.filter, glFilter: glC.style.filter,
+    mainX: cats[0] ? cats[0].x : null, mainY: cats[0] ? cats[0].y : null,
+    mainSquashY: cats[0] ? cats[0].squashY : null,
+    mainMorph: cats[0] && cats[0].mesh && cats[0].mesh.morphTargetInfluences
+      ? cats[0].mesh.morphTargetInfluences[0] : null,
+    mainPitch: cats[0] && cats[0].spinGroup ? cats[0].spinGroup.rotation.x : null,
+    mainYaw: cats[0] ? cats[0].angle : null,
+    mainVisible: cats[0] && cats[0].group ? cats[0].group.visible : null,
+    firstAh: FIRST_AH, secondAh: SECOND_AH, canto1Rev: CANTO1_REV, canto2Rev: CANTO2_REV, standAngle: STAND_ANGLE,
+    divino: cats.filter(c => c.mode === 'divino').length,
+    divinoSizes: cats.filter(c => c.mode === 'divino').map(c => Math.round(c.size)),
+    divinoCount, divinoWindow: [DIVINO_START, DIVINO_END],
+    divinoInterval: DIVINO_INTERVAL, divinoDur: DIVINO_DUR, strobeCat,
+    divinoSkins: cats.filter(c => c.mode === 'divino').map(c => c.skin),
+    divinoCleanBg: divinoAt(audio.currentTime),
+    skinOrder: SKIN_ORDER.slice(),
+    demonAttached: !!(cats[0] && cats[0].demonGroup),
+    demonWingsVisible: !!(cats[0] && cats[0].demonGroup && cats[0].demonGroup.visible),
+    bwStrobe: bwStrobeAt(audio.currentTime), bwStrobeHz: REDUCED ? 2 : BW_STROBE_HZ,
+    bwStrobeWindow: [BW_STROBE_START, BW_STROBE_END] }),
+  cats: () => cats.map(c => ({ x: c.x, y: c.y, angle: c.angle, size: c.size,
+    mode: c.mode, phase: c.phase })),
+  forceMode: mode => heroTrick(mode),
+  click: () => { tapAction(heroX(), heroY(), performance.now()); return clickCount; },
+  colorGlitch: () => { nextGlitchAt = 0; fireColorGlitch(); return colorGlitch && colorGlitch.color; },
+  negativeColor: (hex, holdMs) => { fireColorGlitch('negativo', hex, holdMs); return colorGlitch; },
+  flashColor: hex => { fireColorGlitch('flash', hex); return colorGlitch; },
+  forceTrick: mode => { if (!madness) invoke(); dropOpen = true; pentaScale = 1; darkK = 1; lastTrickAt = -99;
+    if (cats[0] && cats[0].mode !== 'hero'){ cats[0].mode = 'hero'; }
+    return heroTrick(mode); },
+  setAngle: a => { if (cats[0]){ cats[0].angle = a; cats[0].spin = 0; } },
+  setFrameAngle: a => { frameAngle = a; return frameAngle; },
+  negative: () => { fireColorGlitch('negativo'); return colorGlitch; },
+  flash: () => { fireColorGlitch('flash'); return colorGlitch; },
+  burst: () => { dropOpen = true; pentaScale = 1; darkK = 1; spawnBurst(); },
+  openPentagram: full => { if (!madness) invoke(); dropOpen = false; openPentagram();
+    if (full){ pentaScale = 1; darkK = 1; pentaGlow = 1; }
+    return dropOpen; },
+  forcePose: v => { if (v) standUp(); else lieDown(); return poseStanding(); },
+  endTrick: () => { if (cats[0]) cats[0].modeT = 999; },
+  finish: () => { finishTrack(); return startPhase; },
+  forceForm: (name, dur) => {
+    if (!madness) invoke();
+    dropOpen = true; pentaScale = 1; darkK = 1;
+    if (name === 'bola') return heroForce('lightball');
+    if (name === 'kaleido'){ spawnKaleidoscope(dur || 6); return cats.length; }
+    if (name === 'advance') return heroForce('advance');
+    if (name === 'pastel'){ pastelUntil = musicNow + (dur || 6); return 'pastel'; }
+    if (name === 'expand'){ expandUntil = musicNow + (dur || 6); return 'expand'; }
+    if (name === 'enxame'){ spawnSwarm(heroX(), heroY()); return cats.length; }
+    if (name === 'duoluz'){ setForm('luz', dur || 6); spawnSecondLightCat(); return form; }
+    if (name === 'explosao'){ explosionK = 1; setForm('gone', 1.2); return form; }
+    if (name === 'divino'){ startDivino();
+      for (let i = 0; i < 4; i++){ const c = spawnDivinoCat(audio.currentTime - i * DIVINO_INTERVAL);
+        if (c) c.modeT = i * DIVINO_INTERVAL; }
+      return cats.filter(c => c.mode === 'divino').length; }
+    if (name === 'estrobo'){ window.__oiia.seek(BW_STROBE_START + 0.3); return bwStrobeAt(audio.currentTime); }
+    setForm(name, dur || 6); return form;
+  },
+  sync: () => ({ events: syncStats.events, maxDevMs: syncStats.maxDev * 1000,
+    avgDevMs: syncStats.events ? syncStats.sumDev / syncStats.events * 1000 : 0 }),
+  resetSync: () => { syncStats.events = 0; syncStats.maxDev = 0; syncStats.sumDev = 0; },
+  seek: t => { audio.currentTime = t;
+    flashes = []; glitchUntil = 0;
+    const ip = introPhaseAt(t);
+    standing = ip ? ip.standing : false; standClickUntil = 0; explosionK = 0; rgbK = 0;
+    introVignette = ip ? ip.vignette : 0; pastelUntil = 0; expandUntil = 0; expandK = 0;
+    colorGlitch = null; nextGlitchAt = 0; clearColorGlitchVisual();
+    if (cats[0]){ cats[0].spin = ip ? ip.spin : CW * Math.max(9.0, energyAt(t));
+      if (ip && ip.angle !== undefined) cats[0].angle = ip.angle; }
+    nextDivinoSpawnAt = t >= DIVINO_START && t < DIVINO_END
+      ? DIVINO_START + Math.ceil((t - DIVINO_START) / (REDUCED ? 0.4 : DIVINO_INTERVAL)) * (REDUCED ? 0.4 : DIVINO_INTERVAL)
+      : DIVINO_START; // seek também pousa na grade da batida
+    strobeCat = null;
+    setForm('normal');
+    dropOpen = t >= DROP_TIMES[0] && t < 170.75 || t >= DROP_TIMES[1];
+    pentaScale = dropOpen ? 1 : 0;
+    darkK = dropOpen ? 1 : 0; pentaGlow = dropOpen ? 1 : 0;
+    if (t < DIVINO_START) divinoCount = 0;
+    evIndex = EVENTS.findIndex(e => e.t > t);
+    if (evIndex < 0) evIndex = EVENTS.length; beatIndex = -1; phraseIndex = -1; lastTrackT = t;
+    clearExtras(); if (cats[0] && cats[0].mode !== 'hero') startReturn(cats[0]); },
+  hold: t => { window.__oiia.seek(t); try { audio.pause(); } catch (e) {} return audio.currentTime; },
+  resume: () => { const p = audio.play(); if (p && p.catch) p.catch(() => {}); }
+};
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1').catch(()=>{}));}</script>
+</body>
+</html>
